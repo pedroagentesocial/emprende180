@@ -69,8 +69,9 @@ export function activarAnalitica(idMedicion: string) {
 
   window.dataLayer = window.dataLayer || [];
   // gtag necesita `arguments`, así que no puede ser una función flecha.
-  function gtag(...args: unknown[]) {
-    window.dataLayer!.push(args);
+  function gtag(..._args: unknown[]) {
+    // eslint-disable-next-line prefer-rest-params
+    window.dataLayer!.push(arguments);
   }
   window.gtag = gtag as typeof window.gtag;
   gtag("js", new Date());
