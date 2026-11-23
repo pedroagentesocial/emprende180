@@ -631,6 +631,16 @@ const descripciones = { es: descripcion.es, en: descripcion.en };
           idioma: document.documentElement.lang,
         });
       });
+
+      /* Conversión "llamada": cualquier enlace `tel:` del sitio. `gtag` sólo
+         existe si se aceptaron las cookies de medición. */
+      document.addEventListener("click", (e) => {
+        const tel = e.target instanceof Element ? e.target.closest('a[href^="tel:"]') : null;
+        if (!tel || typeof window.gtag !== "function") return;
+        window.gtag("event", "click_call", {
+          page_location: location.origin + location.pathname,
+        });
+      });
     </script>
   </body>
 </html>
