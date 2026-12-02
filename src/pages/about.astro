@@ -64,7 +64,7 @@ import { articulosPublicados, formatearFecha, tituloBilingue } from "@lib/blog";
  * entra ningún color nuevo. La carta sobre blanco es donde mejor se lee un
  * texto largo, y el corte navy -> blanco es el más limpio que hay.
  *
- * ⚠️ NINGÚN DATO SE ESCRIBE AQUÍ. Los cuatro de la barra, las tres empresas
+ * ⚠️ NINGÚN DATO SE ESCRIBE AQUÍ. Los cuatro de la barra, las 17 empresas
  * y los textos viven en `copy.about`. Si algo falta, falta allí.
  */
 export const prerender = false;
@@ -494,15 +494,21 @@ const CAJA_ICONO =
                   marca.logoClaro ? "bg-primary-950" : "bg-surface-sunken",
                 ]}
               >
-                <img
-                  src={marca.logo}
-                  alt={marca.nombre}
-                  width={320}
-                  height={96}
-                  loading="lazy"
-                  decoding="async"
-                  class="max-h-10 w-auto max-w-[12rem] object-contain"
-                />
+                {/* Sin logo con nombre (Agente Social solo tiene el ícono), la
+                    placa lleva el nombre en texto, como la banda de la portada. */}
+                {marca.logo ? (
+                  <img
+                    src={marca.logo}
+                    alt={marca.nombre}
+                    width={320}
+                    height={96}
+                    loading="lazy"
+                    decoding="async"
+                    class="max-h-10 w-auto max-w-[12rem] object-contain"
+                  />
+                ) : (
+                  <span class="text-lg font-extrabold text-ink">{marca.nombre}</span>
+                )}
               </div>
 
               <p class="mt-6 text-sm font-semibold text-ink-brand">
@@ -525,7 +531,7 @@ const CAJA_ICONO =
                   </figcaption>
                 </figure>
               ) : (
-                enseñarPropuestas && (
+                enseñarPropuestas && marca.citaPropuesta && (
                   <figure class="mt-6 rounded-lg border border-dashed border-line bg-surface-muted p-4">
                     <blockquote class="font-acento text-lg italic leading-snug text-pretty text-ink-muted">
                       <T v={marca.citaPropuesta} />
@@ -540,18 +546,20 @@ const CAJA_ICONO =
               {/* Al final y empujado abajo: las tres tarjetas acaban en el
                   mismo enlace a la misma altura, aunque el texto de encima
                   mida distinto. */}
-              <a
-                href={marca.url}
-                target="_blank"
-                rel="noopener"
-                class="group mt-auto inline-flex min-h-11 items-center gap-2 pt-6 text-sm font-bold text-ink-brand hover:text-secondary-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              >
-                <T v={about.confian.visitar} />
-                <Icono
-                  nombre="flecha"
-                  class="size-4 transition-transform duration-200 ease-out-soft group-hover:translate-x-1"
-                />
-              </a>
+              {marca.url && (
+                <a
+                  href={marca.url}
+                  target="_blank"
+                  rel="noopener"
+                  class="group mt-auto inline-flex min-h-11 items-center gap-2 pt-6 text-sm font-bold text-ink-brand hover:text-secondary-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                >
+                  <T v={about.confian.visitar} />
+                  <Icono
+                    nombre="flecha"
+                    class="size-4 transition-transform duration-200 ease-out-soft group-hover:translate-x-1"
+                  />
+                </a>
+              )}
             </article>
           </Reveal>
         ))}

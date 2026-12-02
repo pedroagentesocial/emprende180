@@ -223,6 +223,20 @@ const MEDIDAS_ALIADOS: Record<string, { w: number; h: number }> = {
   venture180: { w: 800, h: 169 },
   liramedical: { w: 700, h: 299 },
   revivimedspa: { w: 400, h: 108 },
+
+  /* Los del 02-12-2026, cuando la banda pasó a las 17 marcas de Pedro. Cada
+     uno sale del repositorio de su sitio en /websites (recortado y pasado a
+     webp con sharp); el de PI Medical Doctor es `logo-dark`, el que se ve
+     sobre blanco. */
+  brokerlenders: { w: 640, h: 315 },
+  pimedicaldoctor: { w: 626, h: 148 },
+  piphysicaltherapy: { w: 882, h: 304 },
+  orthopedicpi: { w: 669, h: 400 },
+  painmanagementer: { w: 900, h: 229 },
+  neurocarepi: { w: 900, h: 247 },
+  medclaimpi: { w: 610, h: 400 },
+  utahaccidentfirm: { w: 900, h: 130 },
+  emprende180: { w: 573, h: 120 },
 };
 
 export const medidasAliado = (archivo: string) =>
