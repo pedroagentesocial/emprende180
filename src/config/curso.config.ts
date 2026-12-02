@@ -845,6 +845,16 @@ export const aliados = {
     en: "Entrepreneur180 isn't an idea on paper: the ecosystem already runs with real businesses, and they're the ones who handle the opportunities you spot.",
   },
 
+  /* ⚠️ LAS 17 MARCAS DE PEDRO, Y SOLO ESAS. Las pidió el cliente el 02-12-2026:
+     "las 17 en ambos lugares, quita las 5 extra" (la portada y el about). Son
+     los 17 sitios del plan SEO/IA (`seo-ia-17-marcas/auditoria-17-dominios`),
+     en ese mismo orden. Salieron Skilled Trade Manpower, Lira Development,
+     Plumbing Development, Wise Power HVAC y Wise Pros Energy.
+
+     Cada `rubro` sale de lo que dice el propio sitio de la marca (su
+     descripción en vivo, revisada el 02-12-2026), no de lo que suena bien.
+     Agente Social no tiene `url` (agentesocial.com sigue aparcado) ni logo con
+     nombre (solo el ícono), así que la banda pinta su nombre en texto. */
   marcas: [
     {
       nombre: "El Señor de las Casas",
@@ -856,169 +866,102 @@ export const aliados = {
     {
       nombre: "Broker Lenders",
       rubro: { es: "Préstamos hipotecarios", en: "Mortgage lending" },
-      /**
-       * ⚠️ SIN ENLACE: EL SITIO ESTÁ CAÍDO (comprobado el 20/08/2026).
-       *
-       * `brokerlenders.com` responde 403 Forbidden en las tres variantes
-       * (https, https+www y http) y además su certificado TLS caducó el 3 de
-       * julio de 2026, así que un navegador enseña primero una pantalla roja de
-       * "Tu conexión no es privada" y después un 403.
-       *
-       * Esta tarjeta está en la sección que dice "estas empresas ya trabajan
-       * con nosotros": mandar ahí a alguien que está decidiendo si paga 490
-       * dólares hace exactamente lo contrario de lo que la sección pretende.
-       * Sin `url` la tarjeta se sigue viendo pero no enlaza — la misma regla que
-       * ya usa `redesMarca`: la marca es real, el enlace roto no se publica.
-       *
-       * ⚠️ SWAP: en cuanto renueven el certificado y el sitio vuelva, devuelve
-       * `url: "https://brokerlenders.com"` y entra solo.
-       */
-      url: null as string | null,
-      /* ⚠️ SIN LOGO TODAVÍA. brokerlenders.com bloquea las descargas
-         automáticas (responde 403), así que no se ha podido sacar el suyo.
-         Mientras tanto se pinta el nombre como logotipo tipográfico. Para
-         arreglarlo: deja el archivo en
-         `/public/imagenes/aliados/brokerlenders.webp` (y, si lo hay,
-         `brokerlenders-blanco.webp`) y entra solo. */
+      url: "https://www.brokerlenders.com",
       logo: "brokerlenders",
     },
     {
+      nombre: "Car Injury Clinic",
+      rubro: { es: "Atención tras un accidente", en: "Care after an accident" },
+      url: "https://carinjuryclinics.com",
+      logo: "carinjuryclinics",
+    },
+    {
+      nombre: "PI Medical Doctor",
+      rubro: { es: "Medicina familiar y lesiones", en: "Family medicine and injury care" },
+      url: "https://www.pimedicaldoctor.com",
+      logo: "pimedicaldoctor",
+    },
+    {
+      nombre: "PI Physical Therapy",
+      rubro: { es: "Fisioterapia", en: "Physical therapy" },
+      url: "https://www.piphysicaltherapy.com",
+      logo: "piphysicaltherapy",
+    },
+    {
+      nombre: "Orthopedic PI",
+      rubro: { es: "Ortopedia", en: "Orthopedic care" },
+      url: "https://www.orthopedicpi.com",
+      logo: "orthopedicpi",
+    },
+    {
+      nombre: "PainManagement ER",
+      rubro: { es: "Manejo del dolor", en: "Pain management" },
+      url: "https://www.painmanagementer.com",
+      logo: "painmanagementer",
+    },
+    {
+      nombre: "NeuroCare PI",
+      rubro: { es: "Salud mental", en: "Mental health care" },
+      url: "https://www.neurocarepi.com",
+      logo: "neurocarepi",
+    },
+    {
+      nombre: "Health Care PI",
+      /* Lo dice su propio logotipo: "accident health insurance". */
+      rubro: { es: "Seguro médico por accidente", en: "Accident health insurance" },
+      url: "https://healthcarepi.com",
+      logo: "healthcarepi",
+    },
+    {
+      nombre: "MedClaim PI",
+      rubro: { es: "Gestión de cuentas médicas", en: "Medical bill management" },
+      url: "https://www.medclaimpi.com",
+      logo: "medclaimpi",
+    },
+    {
+      nombre: "Utah Accident Firm",
+      rubro: { es: "Reclamos tras un accidente", en: "Accident insurance claims" },
+      url: "https://www.utahaccidentfirm.com",
+      logo: "utahaccidentfirm",
+    },
+    {
+      nombre: "Reviví MedSpa",
+      rubro: { es: "Estética y bienestar", en: "Aesthetics and wellness" },
+      url: "https://www.revivimedspa.com",
+      logo: "revivimedspa",
+    },
+    {
+      nombre: "Lira Medical",
+      rubro: { es: "Atención médica accesible", en: "Accessible health care" },
+      url: "https://www.liramedical.com",
+      logo: "liramedical",
+    },
+    {
+      nombre: "Emprende180",
+      rubro: { es: "Formación para emprender", en: "Entrepreneur training" },
+      url: "https://www.emprende180.com",
+      logo: "emprende180",
+    },
+    {
+      nombre: "Venture180",
+      rubro: { es: "Red de creadores", en: "Creator network" },
+      url: "https://www.venture180.com",
+      logo: "venture180",
+    },
+    {
       nombre: "BoltWatts",
-      /* Lo que dice su propia web, no lo que suena bien: "one team, multiple
-         divisions" para obra residencial, comercial e industrial, con
-         remodelaciones, ampliaciones y adecuación de locales. */
+      /* Lo que dice su propia web: "one team, multiple divisions" para obra
+         residencial, comercial e industrial. */
       rubro: { es: "Construcción y remodelación", en: "Construction and remodeling" },
       url: "https://www.boltwatts.com",
       logo: "boltwatts",
     },
     {
-      nombre: "Skilled Trade Manpower",
-      /* De su propia descripción: reclutamiento de personal de oficios,
-         subcontratación de mano de obra y equipos de venta gestionados. */
-      rubro: { es: "Reclutamiento de oficios", en: "Skilled trades recruiting" },
-      url: "https://www.skilledtrademanpower.com",
-      logo: "skilledtrademanpower",
-    },
-
-    /* ─── LOS OTROS PROYECTOS DEL GRUPO ─────────────────────────────────────
-       Los pidió el cliente el 06-10-2026: "agrega de mis otros proyectos los
-       logos" y, al preguntarle de dónde sacarlos, "están en la carpeta de
-       /websites". De ahí salen: cada logo viene del repositorio del proyecto,
-       no de una descarga de internet, y por eso son los archivos buenos.
-
-       ⚠️ VENTURE180 Y LIRA MEDICAL SIGUEN SIN `url`: el dominio está aparcado
-       (comprobado el 06-10-2026). Lo que sí tienen ya es logo, así que la
-       banda los pinta con su marca en vez de con el nombre tipográfico.
-
-       ⚠️ LOS RUBROS QUE NO SE PUEDEN COMPROBAR VAN MARCADOS. El de Car Injury
-       Clinic sale de lo que ya decía el about (atención médica y apoyo legal
-       tras un accidente); el de Health Care PI y el de Reviví MedSpa los dice
-       su propio logotipo ("accident health insurance", "medspa"), que es una
-       fuente tan buena como su web. Venture180 y Lira Medical no dicen en
-       ninguna parte accesible a qué se dedican con exactitud, así que su rubro
-       queda pendiente en vez de inventado. En la banda no se ve (ahí solo sale
-       el logo), pero se usaría en cuanto alguien lo pinte en otro sitio. */
-    {
-      nombre: "Car Injury Clinic",
-      rubro: {
-        es: "Atención tras un accidente",
-        en: "Care after an accident",
-      },
-      url: "https://carinjuryclinics.com",
-      logo: "carinjuryclinics",
-    },
-    {
-      nombre: "Health Care PI",
-      /* Lo dice su propio logotipo: "accident health insurance". */
-      rubro: {
-        es: "Seguro médico por accidente",
-        en: "Accident health insurance",
-      },
-      url: "https://healthcarepi.com",
-      logo: "healthcarepi",
-    },
-    {
-      nombre: "Venture180",
-      rubro: {
-        es: "[COMPLETAR: qué resuelve, en tres palabras]",
-        en: "[COMPLETAR: what it handles, in three words]",
-      },
-      /* Dominio aparcado a 06-10-2026: sin enlace hasta que haya web. */
-      url: null as string | null,
-      logo: "venture180",
-    },
-    {
-      nombre: "Lira Medical",
-      rubro: {
-        es: "[COMPLETAR: qué resuelve, en tres palabras]",
-        en: "[COMPLETAR: what it handles, in three words]",
-      },
-      url: null as string | null,
-      logo: "liramedical",
-    },
-    /* ⚠️ ESTA NO LA NOMBRÓ EL CLIENTE, LA NOMBRA VENTURE180. El cliente pidió
-       "car injury clinic, venture180, Lira Medical, Health Care PI y así", y
-       el "y así" se resuelve con una fuente, no a ojo: el propio Venture180
-       guarda en `public/marcas/` las marcas del grupo, y ahí está Reviví
-       MedSpa junto a El Señor de las Casas, Broker Lenders, Skilled Trade
-       Manpower, Car Injury Clinic y Lira Medical, que ya estaban todas en esta
-       banda. Es la única que faltaba de esa lista, así que entra.
-
-       ⚠️ Y NO ENTRAN LAS DEMÁS WEBS DE /websites (MedClaim PI, NeuroCare PI,
-       Orthopedic PI, PainManagement ER, PI Medical Doctor, PI Physical
-       Therapy, Utah Accident Firm): tienen logo listo, pero NO aparecen en el
-       portafolio de Venture180, así que no hay nada que diga si son del grupo
-       o encargos de la agencia. Esta banda afirma una relación real; la
-       diferencia entre un negocio del Ecosistema y un cliente de diseño no se
-       adivina. En cuanto el cliente diga cuáles son suyas, se añaden igual que
-       esta: logo a /public/imagenes/aliados/, medidas en assets.ts y aquí. */
-    {
-      nombre: "Reviví MedSpa",
-      /* "Medspa" lo dice el propio logotipo; el resto de su web es estética y
-         bienestar, pero con dos palabras basta y no se inventa nada. */
-      rubro: { es: "Estética y bienestar", en: "Aesthetics and wellness" },
-      url: null as string | null,
-      logo: "revivimedspa",
-    },
-
-    /* ─── LAS CUATRO QUE TODAVÍA NO TIENEN NI WEB NI LOGO ────────────────────
-       Se pintan igual que las demás, con su nombre como logotipo tipográfico y
-       sin enlazar a ninguna parte: la relación es real aunque el sitio esté en
-       obras. El día que haya web, se pone la `url`; el día que haya logo, se
-       deja el archivo en `/public/imagenes/aliados/` con el nombre del campo
-       `logo` y entra solo, sin tocar código.
-
-       ⚠️ LOS RUBROS DE TRES DE ELLAS SE LEEN DE SU PROPIO NOMBRE (plumbing es
-       plomería, HVAC es climatización, energy es energía), así que no hay nada
-       inventado. El de Lira Development NO se puede deducir —"development" es
-       inmobiliario, de software o de otra cosa según la empresa— y por eso va
-       marcado como pendiente en vez de rellenado a ojo. Ver `@lib/pendientes`. */
-    {
-      nombre: "Lira Development",
-      rubro: {
-        es: "[COMPLETAR: qué desarrolla, en tres palabras]",
-        en: "[COMPLETAR: what it develops, in three words]",
-      },
-      url: null as string | null,
-      logo: "liradevelopment",
-    },
-    {
-      nombre: "Plumbing Development",
-      rubro: { es: "Plomería", en: "Plumbing" },
-      url: null as string | null,
-      logo: "plumbingdevelopment",
-    },
-    {
-      nombre: "Wise Power HVAC",
-      rubro: { es: "Climatización", en: "HVAC" },
-      url: null as string | null,
-      logo: "wisepowerhvac",
-    },
-    {
-      nombre: "Wise Pros Energy",
-      rubro: { es: "Energía", en: "Energy" },
-      url: null as string | null,
-      logo: "wiseprosenergy",
+      nombre: "Agente Social",
+      rubro: { es: "Sitios web y marketing", en: "Websites and marketing" },
+      /* agentesocial.com sigue aparcado (02-12-2026): sin enlace hasta que haya web. */
+      url: null,
+      logo: "agentesocial",
     },
   ],
 } as const;
@@ -3631,8 +3574,8 @@ export const copy = {
           en: "Some people know half the town; some people know five people well. Both can do this, because what gets recommended isn't you — it's a company that has been doing its job well for years.",
         },
         {
-          es: "Detrás de cada presentación hay tres empresas reales, una formación escrita por quien lleva 25 años en esto, y alguien que contesta. No tienes que fiarte de una promesa; tienes que ver quién hay detrás, y para eso está esta página.",
-          en: "Behind every introduction there are three real companies, a training program written by someone with 25 years in the trade, and a person who answers. You don't have to trust a promise; you get to see who's behind it — and that's what this page is for.",
+          es: "Detrás de cada presentación hay 17 empresas reales, una formación escrita por quien lleva 25 años en esto, y alguien que contesta. No tienes que fiarte de una promesa; tienes que ver quién hay detrás, y para eso está esta página.",
+          en: "Behind every introduction there are 17 real companies, a training program written by someone with 25 years in the trade, and a person who answers. You don't have to trust a promise; you get to see who's behind it — and that's what this page is for.",
         },
       ],
       /* ⚠️ EL ORDEN ES ÉL, ELLA, y la segunda es la que baja. El desnivel lo
@@ -3671,7 +3614,9 @@ export const copy = {
       kicker: { es: "Lo que hay hoy, sin redondear.", en: "Where we stand today, unrounded." },
       datos: [
         {
-          valor: "3",
+          /* Las 17 marcas de Pedro (pedido del cliente el 02-12-2026). Es el
+             largo de `about.aliados`: si cambia la lista, cambia esto. */
+          valor: "17",
           etiqueta: { es: "Empresas que representamos", en: "Companies we represent" },
         },
         {
@@ -3687,18 +3632,19 @@ export const copy = {
           etiqueta: { es: "Donde operamos hoy", en: "Where we operate today" },
         },
         {
-          /* Hipoteca, obra y remodelación, eléctrico, atención tras un
-             accidente: los `rubro` de las tres empresas de abajo. Se quedó en
-             contador y no en lista para que las cuatro casillas pesen igual;
-             el detalle lo dan las tarjetas de las marcas. */
-          valor: "4",
+          /* Los rubros de las 17 marcas de abajo, agrupados (02-12-2026):
+             casas e hipotecas, salud, seguros y reclamos tras un accidente,
+             construcción, marketing y formación. Se quedó en contador y no en
+             lista para que las cuatro casillas pesen igual; el detalle lo dan
+             las tarjetas de las marcas. */
+          valor: "6",
           etiqueta: { es: "Rubros distintos", en: "Different sectors" },
         },
       ],
     },
 
     /* ─── 4 · CONFÍAN EN NOSOTROS ─────────────────────────────────────────
-       Las tres empresas salen de `about.aliados`, que ya existía. Aquí solo
+       Las 17 empresas salen de `about.aliados`, que ya existía. Aquí solo
        va el titular y el rótulo de "propuesta" que se ve en local. */
     confian: {
       /* El titular dice POR QUÉ confían, no solo QUIÉNES: la versión anterior
@@ -3706,8 +3652,8 @@ export const copy = {
       kicker: { es: "Las marcas", en: "The brands" },
       titulo: { es: "Ya usan el método. Por eso confían en él.", en: "They already use the method. That's why they trust it." },
       texto: {
-        es: "Tres empresas con años de trabajo detrás. Cada presentación que hace un Embajador acaba en una de ellas.",
-        en: "Three companies with years of work behind them. Every introduction an Ambassador makes ends up with one of them.",
+        es: "Las 17 empresas de Pedro Lira, de la hipoteca a la clínica. Cada presentación que hace un Embajador acaba en una de ellas.",
+        en: "Pedro Lira's 17 companies, from mortgages to clinics. Every introduction an Ambassador makes ends up with one of them.",
       },
       pendiente: {
         es: "Propuesta de cita, pendiente de que la empresa la apruebe. No se publica.",
@@ -3958,14 +3904,28 @@ export const copy = {
      */
     aliados: [
       {
+        nombre: "El Señor de las Casas",
+        queResuelve: {
+          es: "Cuando alguien de tu agenda quiere comprar casa o refinanciar, aquí le ayudan a financiarla, en español.",
+          en: "When someone you know wants to buy a home or refinance, this is where they get the financing, in Spanish.",
+        },
+        logo: "/imagenes/aliados/senordelascasas.webp" as string | null,
+        logoClaro: false,
+        url: "https://senordelascasas.com" as string | null,
+        rubro: { es: "Financiamiento inmobiliario", en: "Real estate financing" },
+        cita: null as { es: string; en: string } | null,
+        firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
+        citaPropuesta: null as { es: string; en: string } | null,
+      },
+      {
         nombre: "Broker Lenders",
         queResuelve: {
           es: "Cuando alguien de tu agenda necesita una hipoteca, la trabajan ellos. Tú solo hiciste la presentación.",
           en: "When someone in your contacts needs a mortgage, they handle it. All you did was make the introduction.",
         },
-        logo: "/imagenes/aliados/brokerlenders.webp",
+        logo: "/imagenes/aliados/brokerlenders.webp" as string | null,
         logoClaro: false,
-        url: "https://www.brokerlenders.com",
+        url: "https://www.brokerlenders.com" as string | null,
         rubro: { es: "Préstamos hipotecarios", en: "Mortgage lending" },
         cita: null as { es: string; en: string } | null,
         firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
@@ -3975,14 +3935,201 @@ export const copy = {
         },
       },
       {
+        nombre: "Car Injury Clinic",
+        queResuelve: {
+          es: "Atención médica y apoyo legal después de un accidente, en el mismo sitio. Es de lo primero que aprende un Embajador a reconocer.",
+          en: "Medical care and legal support after an accident, in one place. It's one of the first things an Ambassador learns to spot.",
+        },
+        logo: "/imagenes/aliados/carinjuryclinics.webp" as string | null,
+        /* `carinjuryclinics.webp` es la versión OSCURA desde el 06-10-2026
+           (ver assets.ts); sobre la placa navy no se veía. */
+        logoClaro: false,
+        url: "https://carinjuryclinics.com" as string | null,
+        rubro: { es: "Atención tras un accidente", en: "Care after an accident" },
+        cita: null as { es: string; en: string } | null,
+        firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
+        citaPropuesta: {
+          es: "Después de un accidente la gente no busca en Google: le pregunta a quien tiene cerca. Que esa persona sepa a dónde mandarla cambia las primeras 48 horas.",
+          en: "After a crash, people don't search online — they ask whoever's nearby. Having that person know where to send them changes the first 48 hours.",
+        },
+      },
+      {
+        nombre: "PI Medical Doctor",
+        queResuelve: {
+          es: "Medicina familiar y atención de lesiones por accidente, bilingüe, en Salt Lake City.",
+          en: "Bilingual family medicine and accident injury care in Salt Lake City.",
+        },
+        logo: "/imagenes/aliados/pimedicaldoctor.webp" as string | null,
+        logoClaro: false,
+        url: "https://www.pimedicaldoctor.com" as string | null,
+        rubro: { es: "Medicina familiar y lesiones", en: "Family medicine and injury care" },
+        cita: null as { es: string; en: string } | null,
+        firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
+        citaPropuesta: null as { es: string; en: string } | null,
+      },
+      {
+        nombre: "PI Physical Therapy",
+        queResuelve: {
+          es: "Fisioterapia para lesiones, recuperación de cirugías, deporte y después de un accidente.",
+          en: "Physical therapy for injuries, surgery recovery, sports and after an accident.",
+        },
+        logo: "/imagenes/aliados/piphysicaltherapy.webp" as string | null,
+        logoClaro: false,
+        url: "https://www.piphysicaltherapy.com" as string | null,
+        rubro: { es: "Fisioterapia", en: "Physical therapy" },
+        cita: null as { es: string; en: string } | null,
+        firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
+        citaPropuesta: null as { es: string; en: string } | null,
+      },
+      {
+        nombre: "Orthopedic PI",
+        queResuelve: {
+          es: "Tratamiento ortopédico de articulaciones, columna, lesiones deportivas y recuperación.",
+          en: "Orthopedic treatment for joints, spine, sports injuries and recovery.",
+        },
+        logo: "/imagenes/aliados/orthopedicpi.webp" as string | null,
+        logoClaro: false,
+        url: "https://www.orthopedicpi.com" as string | null,
+        rubro: { es: "Ortopedia", en: "Orthopedic care" },
+        cita: null as { es: string; en: string } | null,
+        firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
+        citaPropuesta: null as { es: string; en: string } | null,
+      },
+      {
+        nombre: "PainManagement ER",
+        queResuelve: {
+          es: "Tratamientos para el dolor crónico de espalda, articulaciones y nervios, en Sandy.",
+          en: "Treatment for chronic back, joint and nerve pain in Sandy.",
+        },
+        logo: "/imagenes/aliados/painmanagementer.webp" as string | null,
+        logoClaro: false,
+        url: "https://www.painmanagementer.com" as string | null,
+        rubro: { es: "Manejo del dolor", en: "Pain management" },
+        cita: null as { es: string; en: string } | null,
+        firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
+        citaPropuesta: null as { es: string; en: string } | null,
+      },
+      {
+        nombre: "NeuroCare PI",
+        queResuelve: {
+          es: "Terapia psicológica y salud mental, en inglés y en español, en Salt Lake City.",
+          en: "Therapy and mental health care, in English and Spanish, in Salt Lake City.",
+        },
+        logo: "/imagenes/aliados/neurocarepi.webp" as string | null,
+        logoClaro: false,
+        url: "https://www.neurocarepi.com" as string | null,
+        rubro: { es: "Salud mental", en: "Mental health care" },
+        cita: null as { es: string; en: string } | null,
+        firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
+        citaPropuesta: null as { es: string; en: string } | null,
+      },
+      {
+        nombre: "Health Care PI",
+        queResuelve: {
+          es: "Pagan directamente a los médicos para que quien se lesionó pueda tratarse sin pagar nada por adelantado.",
+          en: "They pay medical providers directly so injured people can get treatment without paying anything up front.",
+        },
+        logo: "/imagenes/aliados/healthcarepi.webp" as string | null,
+        logoClaro: false,
+        url: "https://healthcarepi.com" as string | null,
+        rubro: { es: "Seguro médico por accidente", en: "Accident health insurance" },
+        cita: null as { es: string; en: string } | null,
+        firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
+        citaPropuesta: null as { es: string; en: string } | null,
+      },
+      {
+        nombre: "MedClaim PI",
+        queResuelve: {
+          es: "Se encargan de las cuentas médicas después de un accidente en Utah, para que la persona no pague de su bolsillo.",
+          en: "They handle the medical bills after a Utah accident, so the person doesn't pay out of pocket.",
+        },
+        logo: "/imagenes/aliados/medclaimpi.webp" as string | null,
+        logoClaro: false,
+        url: "https://www.medclaimpi.com" as string | null,
+        rubro: { es: "Gestión de cuentas médicas", en: "Medical bill management" },
+        cita: null as { es: string; en: string } | null,
+        firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
+        citaPropuesta: null as { es: string; en: string } | null,
+      },
+      {
+        nombre: "Utah Accident Firm",
+        queResuelve: {
+          es: "Después de un choque llevan el reclamo al seguro y coordinan la reparación del carro.",
+          en: "After a crash they handle the insurance claim and coordinate the vehicle repair.",
+        },
+        logo: "/imagenes/aliados/utahaccidentfirm.webp" as string | null,
+        logoClaro: false,
+        url: "https://www.utahaccidentfirm.com" as string | null,
+        rubro: { es: "Reclamos tras un accidente", en: "Accident insurance claims" },
+        cita: null as { es: string; en: string } | null,
+        firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
+        citaPropuesta: null as { es: string; en: string } | null,
+      },
+      {
+        nombre: "Reviví MedSpa",
+        queResuelve: {
+          es: "Medicina estética y bienestar, con atención en inglés y en español.",
+          en: "Aesthetic medicine and wellness, with care in English and Spanish.",
+        },
+        logo: "/imagenes/aliados/revivimedspa.webp" as string | null,
+        logoClaro: false,
+        url: "https://www.revivimedspa.com" as string | null,
+        rubro: { es: "Estética y bienestar", en: "Aesthetics and wellness" },
+        cita: null as { es: string; en: string } | null,
+        firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
+        citaPropuesta: null as { es: string; en: string } | null,
+      },
+      {
+        nombre: "Lira Medical",
+        queResuelve: {
+          es: "Atención médica en Sandy, con o sin seguro, con precios claros desde 29 dólares al mes.",
+          en: "Health care in Sandy, with or without insurance, with clear prices from $29 a month.",
+        },
+        logo: "/imagenes/aliados/liramedical.webp" as string | null,
+        logoClaro: false,
+        url: "https://www.liramedical.com" as string | null,
+        rubro: { es: "Atención médica accesible", en: "Accessible health care" },
+        cita: null as { es: string; en: string } | null,
+        firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
+        citaPropuesta: null as { es: string; en: string } | null,
+      },
+      {
+        nombre: "Emprende180",
+        queResuelve: {
+          es: "La formación y el acompañamiento para que conectar a la gente se vuelva un oficio.",
+          en: "The training and support that turn connecting people into a trade.",
+        },
+        logo: "/imagenes/aliados/emprende180.webp" as string | null,
+        logoClaro: false,
+        url: "https://www.emprende180.com" as string | null,
+        rubro: { es: "Formación para emprender", en: "Entrepreneur training" },
+        cita: null as { es: string; en: string } | null,
+        firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
+        citaPropuesta: null as { es: string; en: string } | null,
+      },
+      {
+        nombre: "Venture180",
+        queResuelve: {
+          es: "Una red de creadores: ellos convierten su alcance en beneficios y las marcas consiguen contenido auténtico.",
+          en: "A network of creators: they turn their reach into real benefits, and brands get authentic content.",
+        },
+        logo: "/imagenes/aliados/venture180.webp" as string | null,
+        logoClaro: false,
+        url: "https://www.venture180.com" as string | null,
+        rubro: { es: "Red de creadores", en: "Creator network" },
+        cita: null as { es: string; en: string } | null,
+        firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
+        citaPropuesta: null as { es: string; en: string } | null,
+      },
+      {
         nombre: "BoltWatts",
         queResuelve: {
           es: "Obra, reforma y eléctrico. Lo que en una conversación normal acaba en «conozco a alguien», aquí acaba resuelto.",
           en: "Building, remodeling and electrical. What in a normal conversation ends in a vague promise, here ends solved.",
         },
-        logo: "/imagenes/aliados/boltwatts.webp",
+        logo: "/imagenes/aliados/boltwatts.webp" as string | null,
         logoClaro: false,
-        url: "https://www.boltwatts.com",
+        url: "https://www.boltwatts.com" as string | null,
         rubro: { es: "Construcción y remodelación", en: "Construction and remodeling" },
         cita: null as { es: string; en: string } | null,
         firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
@@ -3992,23 +4139,18 @@ export const copy = {
         },
       },
       {
-        nombre: "Car Injury Clinics",
+        nombre: "Agente Social",
         queResuelve: {
-          es: "Atención médica y apoyo legal después de un accidente, en el mismo sitio. Es de lo primero que aprende un Embajador a reconocer.",
-          en: "Medical care and legal support after an accident, in one place. It's one of the first things an Ambassador learns to spot.",
+          es: "Sitios web, CRM y marketing para negocios.",
+          en: "Websites, CRM and marketing for businesses.",
         },
-        logo: "/imagenes/aliados/carinjuryclinics.webp",
-        /* Su logotipo es blanco: está dibujado para fondos oscuros. Sobre la
-           placa blanca de los otros dos desaparecía, así que su placa es navy. */
-        logoClaro: true,
-        url: "https://carinjuryclinics.com",
-        rubro: { es: "Atención médica y apoyo legal", en: "Medical care and legal support" },
+        logo: null as string | null,
+        logoClaro: false,
+        url: null as string | null,
+        rubro: { es: "Sitios web y marketing", en: "Websites and marketing" },
         cita: null as { es: string; en: string } | null,
         firma: null as { nombre: string; cargo: { es: string; en: string } } | null,
-        citaPropuesta: {
-          es: "Después de un accidente la gente no busca en Google: le pregunta a quien tiene cerca. Que esa persona sepa a dónde mandarla cambia las primeras 48 horas.",
-          en: "After a crash, people don't search online — they ask whoever's nearby. Having that person know where to send them changes the first 48 hours.",
-        },
+        citaPropuesta: null as { es: string; en: string } | null,
       },
     ],
   },
