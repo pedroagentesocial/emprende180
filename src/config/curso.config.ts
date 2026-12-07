@@ -1165,7 +1165,9 @@ export const instructor = {
    *                       el recorte cuadrado.
    *   pedro-escritorio    la fila de la Academia en /programs
    */
-  foto: "/imagenes/instructor/pedro-retrato.webp",
+  /* La carta del about. Desde el 07-12-2026 es la foto del bosque con luz
+     dorada (antes pedro-retrato, que sigue en /public). */
+  foto: "/imagenes/pedro/pedro-bosque.webp",
   fotoCuadrada: "/imagenes/instructor/instructor-cuadrado.webp",
   /** Horizontal, con su oficina detrás. Para los huecos anchos. */
   fotoOficina: "/imagenes/instructor/pedro-oficina.webp",
@@ -3067,19 +3069,16 @@ export const copy = {
         /* ⚠️ EL FONDO ES UN VÍDEO. La foto de las llaves se queda escrita como
            RED: si falta el mp4, esta pantalla vuelve a ella en vez de quedarse
            en negro. */
-        video: "/video/hero-3.mp4",
-        poster: "/video/hero-3-poster.webp",
-        /* El corro: la mujer rubia en el 27 % y el hombre sentado en el 62 %.
-           El 45 % es lo que mete a los dos dentro de la ventana. */
-        encuadreVertical: "45% 50%",
-        videoAlt: {
-          es: "Un grupo de personas escuchando a alguien en una reunión",
-          en: "A group of people listening to someone at a meeting",
-        },
-        foto: "/imagenes/hero/banco-llaves.webp",
+        /* ⚠️ DESDE EL 07-12-2026 YA NO HAY VÍDEO: el cliente eligió la foto de
+           la ciudad al atardecer (un hombre de traje, de espaldas, con los
+           brazos en alto). Es oscura en toda su superficie (23/100 de
+           luminosidad en las dos mitades), así que el texto blanco se lee.
+           El vídeo hero-3.mp4 y la foto de las llaves siguen en /public por si
+           se quiere volver. */
+        foto: "/imagenes/pedro/ciudad-atardecer.webp",
         alt: {
-          es: "Una familia en el salón de su casa nueva, sosteniendo las llaves",
-          en: "A family in the living room of their new home, holding the keys",
+          es: "Un hombre de traje, de espaldas, con los brazos en alto frente a una ciudad al atardecer",
+          en: "A man in a suit, seen from behind, raising his arms in front of a city at sunset",
         },
 
         /**
@@ -3282,17 +3281,21 @@ export const copy = {
      * díptico del héroe y el collage del cierre. Aquí una sola persona mirando
      * a cámara sostiene mejor la frase que dos sellos recortados.
      */
-    /* ⚠️ PEDRO, DESDE EL 16-09-2026. Iba la mujer al teléfono (que pasó a la
+    /* ⚠️ DESDE EL 07-12-2026 ES LA FOTO DE ESTUDIO DE BRAZOS CRUZADOS, fondo
+       azul, de la sesión que mandó el cliente. La nota de abajo cuenta la
+       anterior (sentado, mano en la barbilla), que sigue en /public.
+
+       ⚠️ PEDRO, DESDE EL 16-09-2026. Iba la mujer al teléfono (que pasó a la
        fase 3 del collage) y el cliente pidió "una de Pedro" para el programa:
        quien lo escribió, al lado de lo que es. Es la foto sentado con la mano
        en la barbilla, recortada a vertical 800x1040 por su lado (la
        original es apaisada y él cae en el tercio izquierdo), que era la única
        de las siete que no tenía sitio. */
     foto: {
-      src: "/imagenes/identidad/pedro-vertical.webp",
+      src: "/imagenes/pedro/pedro-brazos.webp",
       alt: {
-        es: "Pedro Lira sentado en su oficina, escuchando con la mano en la barbilla",
-        en: "Pedro Lira sitting in his office, listening with his hand on his chin",
+        es: "Pedro Lira de traje, con los brazos cruzados y sonriendo, sobre un fondo azul",
+        en: "Pedro Lira in a suit, arms crossed and smiling, against a blue background",
       },
       /* La cara cae en el tercio de arriba del recorte. */
       encuadre: "50% 30%",
@@ -3539,8 +3542,10 @@ export const copy = {
          subtítulo y botón se quedan aquí, aprobados, para cuando se decida.
          Lo único que el hero usa ahora es esto: */
       video: {
-        src: "/video/prom.mp4",
-        poster: "/video/prom-poster.webp",
+        /* Desde el 07-12-2026: el promocional nuevo (39 s), comprimido de
+           53 MB a 3,1 MB a 1280 px. El anterior, prom.mp4, sigue en /public. */
+        src: "/video/emprende180-promo.mp4",
+        poster: "/video/emprende180-promo-poster.webp",
         alt: {
           es: "Vídeo de presentación de Emprende180",
           en: "Entrepreneur180 introduction video",
@@ -3867,8 +3872,8 @@ export const copy = {
       ],
       firma: { es: "Pedro Lira", en: "Pedro Lira" },
       fotoAlt: {
-        es: "Retrato de Pedro Lira, fundador de Emprende180",
-        en: "Portrait of Pedro Lira, founder of Entrepreneur180",
+        es: "Pedro Lira, fundador de Emprende180, sonriendo de traje en un bosque con luz dorada",
+        en: "Pedro Lira, founder of Entrepreneur180, smiling in a suit in a sunlit forest",
       },
     },
 
@@ -5853,8 +5858,8 @@ export const copy = {
       en: "A woman smiling while talking on the phone at home",
     },
     fotoSecundaria: {
-      es: "Un hombre gesticulando mientras habla por teléfono en la calle",
-      en: "A man gesturing while talking on the phone in the street",
+      es: "Pedro Lira sonriendo y lanzando un puñetazo hacia la cámara",
+      en: "Pedro Lira smiling and throwing a punch toward the camera",
     },
     /* La tercera no es ninguna de las dos caras del héroe: es una
        conversación entre dos, que es de lo que va la sección. */
