@@ -200,6 +200,28 @@ const lang = foto ? resolverIdiomaServidor(Astro.url, Astro.request.headers.get(
     }
   }
 
+  /* Tablet horizontal y laptops chicas (1024–1279): con la letra de
+     escritorio el título se partía en 5 renglones y los puntos quedaban
+     debajo del corte. Aquí el texto gana ancho, el título baja un paso y la
+     foto se angosta. */
+  @media (min-width: 64rem) and (max-width: 79.999rem) {
+    :global(.con-foto) {
+      padding-block: 3.5rem;
+    }
+    :global(.con-foto) .hero-texto {
+      max-width: 60%;
+    }
+    :global(.con-foto) h1 {
+      font-size: 2.5rem;
+    }
+    :global(.con-foto) .hero-foto {
+      width: 42%;
+    }
+    :global(.con-foto) .hero-puntos {
+      margin-top: 3rem;
+    }
+  }
+
   @keyframes hero-pagina-luz-a {
     0%,
     100% {

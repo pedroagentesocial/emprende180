@@ -60,184 +60,153 @@ const lang = resolverIdiomaServidor(
 
 const { foto } = identidad;
 
-/**
- * ⚠️ `rounded-lg` Y NO UN RADIO NUEVO. El encargo pedía 12 px; el sistema de
- * la marca no tiene 12, tiene 14 (`--radius-lg`), y es el más cercano de los
- * que YA se usan en el sitio. Inventar un `rounded-[12px]` habría metido un
- * decimosexto radio en un sistema que tiene ocho. Ver `tokens.css`.
- */
-const RADIO = "rounded-lg";
 ---
 
-<Section id="identidad" tono="surface" ritmo="amplio" ariaLabel={identidad.aria} sinContenedor>
-  <div class="container-page">
-    {/* 55/45 y no 50/50: la columna de fotos carga el peso visual y la de
-        texto no lo necesita, porque sus párrafos ya llevan medida propia. */}
-      {/* ⚠️ DOS COLUMNAS DESDE `md` Y NO DESDE `lg`, y esto era un agujero de
-          verdad. Rompiendo en 1024, una tablet de 768 u 834 se llevaba el
-          diseño de MÓVIL estirado: fotos de 700 px de ancho, titulares
-          pequeños para ese hueco y una columna de texto con su medida en medio
-          de una pantalla vacía. El punto donde fallan los diseños pensados
-          para móvil y escritorio es justo ese, el de en medio. */}
-    {/* ⚠️ 30 / 70, Y ANTES ERA 55 / 45 A FAVOR DE LAS FOTOS. El reparto
-        nuevo lo pidió el cliente y cambia para qué sirve cada columna: las dos
-        fotos pasan de ser el asunto de la sección a ser su apoyo, y el texto
-        pasa de caber a respirar.
+{/* ─── ESTILO DEL FLYER (10-12-2026) ─────────────────────────────────────
+    Pedro pidió llevar aquí el estilo del flyer impreso, como en /programs:
+    fondo navy con luces teal, la foto de Pedro SIN recuadro que se funde con
+    el fondo (máscaras hacia el texto y hacia abajo), y los cuatro datos en
+    una franja con filetes entre ellos. La foto ya venía sobre fondo azul, por
+    eso se funde sin costura.
 
-        ⚠️ Y ES LO QUE DESBLOQUEA EL TAMAÑO DEL TITULAR. Con el 45 % la columna
-        medía 392 px a 1024 y "Todos tienen alguien así." se partía en cuatro
-        renglones de una palabra: por eso el salto al cuerpo grande esperaba a
-        `xl`. Con el 70 % son 610 px y entra en dos líneas desde `sm`, así que
-        el titular vuelve a crecer en su punto natural. */}
-    <div class="grid items-center gap-10 md:grid-cols-[30fr_70fr] md:gap-10 lg:gap-16 xl:gap-24">
-      {/* ─── LA FOTO ────────────────────────────────────────────────────
-          Primera en el marcado, que es también el orden que queremos en el
-          teléfono: la cara antes que el texto.
+    Texto a la izquierda y foto a la derecha en escritorio, como el flyer. En
+    el teléfono la foto va primero (la cara antes que el texto) y se apaga
+    hacia abajo, donde empieza el título. Lo anterior (foto en recuadro sobre
+    blanco, reparto 30/70) está en el historial de git. */}
+<Section
+  id="identidad"
+  tono="inverse"
+  ritmo="amplio"
+  ariaLabel={identidad.aria}
+  sinContenedor
+  class="relative isolate overflow-hidden"
+>
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
+    <div class="absolute -left-[15%] -top-[30%] size-[60vw] max-h-[44rem] max-w-[44rem] rounded-full bg-primary-800/50 blur-3xl" />
+    <div class="absolute -bottom-[30%] right-[10%] size-[50vw] max-h-[40rem] max-w-[40rem] rounded-full bg-secondary-500/15 blur-3xl" />
+  </div>
 
-          ⚠️ LLENA LA COLUMNA ENTERA, sin montajes. El porqué está en la nota
-          del config: con el reparto 30/70 la columna es alta y estrecha, y un
-          collage de dos fotos apaisadas dentro se veía como dos sellos. Una
-          vertical a sangre usa la forma que tiene el hueco en vez de pelearse
-          con ella.
+  <img
+    src={foto.src}
+    alt={foto.alt[lang]}
+    data-alt-es={foto.alt.es}
+    data-alt-en={foto.alt.en}
+    width={1200}
+    height={1678}
+    loading="lazy"
+    decoding="async"
+    class="identidad-foto"
+  />
 
-          El alto sube de 480 a 560 px en `lg` por lo mismo: en una columna
-          estrecha, 480 px dejaban una foto casi cuadrada. Con 560 la
-          proporción es 0,66 y la imagen se lee como un retrato.
-
-          ⚠️ EN EL TELÉFONO SE QUEDA MÁS BAJA (320) porque ahí la columna ocupa
-          el ancho entero: con 560 px de alto y 333 de ancho la foto se comería
-          la pantalla antes de que se leyera una sola línea del texto. */}
-      <Reveal>
-        <img
-          src={foto.src}
-          alt={foto.alt[lang]}
-          data-alt-es={foto.alt.es}
-          data-alt-en={foto.alt.en}
-          width={800}
-          height={1040}
-          loading="lazy"
-          decoding="async"
-          style={`object-position:${foto.encuadre}`}
-          class:list={[
-            "h-[320px] w-full object-cover sm:h-[420px] md:h-[440px] lg:h-[560px]",
-            /* Borde y no sombra: el sitio es plano y una sombra aquí sería el
-               único elemento con profundidad de toda la página. */
-            "border border-line",
-            RADIO,
-          ]}
-        />
-      </Reveal>
-
-      {/* ─── EL TEXTO ──────────────────────────────────────────────────────
-          Alineado a la izquierda dentro de su columna, y centrado en vertical
-          respecto a las fotos (`items-center` en la rejilla). */}
-      <Reveal delay={0.12}>
-        <div>
-          {/* El renglón de entrada sube de 13 px fijos a 14/16/18 fluidos. Con
-              un titular de 76 px encima, 13 px no se leían como la entrada del
-              bloque: se leían como un pie de foto perdido. */}
-          {/* El renglón de entrada solo se pinta si el config lo trae; desde
-              el 15-09-2026 viene vacío. Un `<p>` vacío dejaría su `mt-4` de
-              hueco debajo. */}
-          {identidad.kicker.es && (
-            <p class="text-sm font-semibold text-ink-brand sm:text-base lg:text-lg">
-              <T v={identidad.kicker} />
-            </p>
-          )}
-
-          {/* ⚠️ EL TITULAR EN MONTSERRAT Y LA SEGUNDA LÍNEA EN FRAUNCES
-              ITÁLICA, no al revés. La primera describe a un tercero y la
-              segunda te señala a ti: el cambio de tipografía ES ese giro. En
-              la misma familia, la frase se leería como una sola idea.
-
-              `font-semibold` y no extrabold: es el titular más grande de la
-              sección, pero la sección no grita. */}
-          {/* ⚠️ TRES ESCALONES, Y EL SUBTÍTULO SIEMPRE UNO POR DEBAJO. El
-              titular va 4xl / 5xl / 6xl y la respuesta en Fraunces 3xl / 4xl /
-              5xl: a la misma altura los dos dejarían de leerse como pregunta y
-              respuesta, y ese contraste es lo único que sostiene el cambio de
-              tipografía.
-
-              Esto llegó a esperar a `xl` para crecer, cuando la columna era el
-              45 % y medía 392 px a 1024: ahí el cuerpo grande partía el titular
-              en cuatro renglones de una palabra. Con el 70 % son 610 px y
-              "Todos tienen alguien así." entra en dos líneas ya desde `sm`.
-
-              `font-semibold` y no extrabold: es el titular más grande de la
-              sección, pero la sección no grita. */}
-          <h2 class="text-4xl font-semibold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-5xl lg:text-6xl [&:not(:first-child)]:mt-4">
-            <T v={identidad.titulo} />
-          </h2>
-
-          <p class="mt-2 text-3xl leading-[1.15] text-balance sm:text-4xl lg:text-5xl">
-            <Enfasis v={identidad.subtitulo} />
+  <div class="container-page relative">
+    <Reveal>
+      <div class="identidad-texto">
+        {identidad.kicker.es && (
+          <p class="text-sm font-semibold text-ink-on-inverse-brand sm:text-base lg:text-lg">
+            <T v={identidad.kicker} />
           </p>
+        )}
 
-          {/* `max-w-prose`: son los dos únicos bloques de texto seguido de la
-              sección, así que son los dos únicos que conservan medida.
+        <h2 class="text-4xl font-semibold leading-[1.1] tracking-[-0.02em] text-balance text-ink-inverse sm:text-5xl lg:text-6xl [&:not(:first-child)]:mt-4">
+          <T v={identidad.titulo} />
+        </h2>
 
-              ⚠️ `font-medium` Y UN ESCALÓN MÁS DE CUERPO, Y LA PREGUNTA ERA SI
-              HACÍA FALTA OTRA TIPOGRAFÍA. No hace falta, y meterla sería un
-              error: el sitio tiene dos familias —Montserrat y la Fraunces de
-              los remates— y una tercera para el cuerpo rompe la marca y añade
-              una descarga más en la primera pantalla.
+        <p class="mt-2 text-3xl leading-[1.15] text-balance sm:text-4xl lg:text-5xl">
+          <Enfasis v={identidad.subtitulo} tono="inverso" />
+        </p>
 
-              Lo que se buscaba se consigue dentro de Montserrat, que es
-              VARIABLE: tiene el eje de peso completo, así que 500 no carga
-              ningún archivo nuevo. A 400 el texto se afina y se lee gris; a
-              500 asienta sin acercarse al 600 de los titulares.
+        {
+          identidad.cuerpo.map((parrafo, i) => (
+            <p
+              class:list={[
+                "max-w-prose text-lg font-medium leading-relaxed text-pretty text-secondary-100 sm:text-xl",
+                i === 0 ? "mt-7" : "mt-4",
+              ]}
+            >
+              <T v={parrafo} />
+            </p>
+          ))
+        }
+      </div>
+    </Reveal>
 
-              El otro medio punto de legibilidad es el CUERPO, no el peso: 16
-              -> 18 en el teléfono y 18 -> 20 de `sm` para arriba. El color se
-              queda en `ink-muted`, que ya da 7,40:1 sobre blanco: subirlo a
-              negro puro haría que dos párrafos de apoyo pesaran lo mismo que
-              el titular. */}
-          {
-            identidad.cuerpo.map((parrafo, i) => (
-              <p
-                class:list={[
-                  "max-w-prose text-lg font-medium leading-relaxed text-pretty text-ink-muted sm:text-xl",
-                  i === 0 ? "mt-7" : "mt-4",
-                ]}
-              >
-                <T v={parrafo} />
-              </p>
-            ))
-          }
-
-          {/* ─── LOS CUATRO DATOS ─────────────────────────────────────────
-              Dos por fila en el teléfono, cuatro en fila de `lg` para arriba
-              (la columna de texto es el 70 % y da unos 860 px: 200 por
-              casilla). El filete de arriba los separa del párrafo sin meter
-              una caja; la cifra grande y la etiqueta pequeña son la misma
-              escala que la barra del about, para que las dos páginas cuenten
-              sus datos igual. Ver `identidad.datos` para de dónde sale cada uno
-              y por qué el cuarto no es un número. */}
-          {/* ⚠️ LA CIFRA VA CENTRADA SOBRE SU ETIQUETA desde el 06-10-2026. Iba
-              alineada a la izquierda, y con etiquetas de dos renglones ("tus
-              contactos, organizados en el CRM") el número quedaba descolgado
-              en una esquina. `text-center` en la celda y `mx-auto` en la etiqueta,
-              que lleva medida propia: sin él, el texto se centra DENTRO de una
-              caja que sigue pegada a la izquierda. */}
-          <dl class="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 border-t-[0.5px] border-line pt-7 lg:grid-cols-4">
-            {identidad.datos.map((d) => (
-              <div class="text-center">
-                <dd class="text-3xl font-extrabold leading-none tracking-[-0.02em] text-ink sm:text-4xl">
-                  <T v={d.valor} />
-                </dd>
-                <dt class="mx-auto mt-2 max-w-[16ch] text-sm font-medium text-balance text-ink-muted sm:text-base">
-                  <T v={d.etiqueta} />
-                </dt>
-              </div>
-            ))}
-          </dl>
-
-          {/* Sin botón desde el 15-09-2026, a petición del cliente: la sección
-              presenta el programa y ya; la llamada la hacen el hero y el cierre.
-              Con el bloque de texto más corto, el `items-center` de la rejilla
-              lo deja centrado en vertical respecto a la foto. */}
+    {/* ─── LOS CUATRO DATOS, COMO LA FRANJA DEL FLYER ───────────────────
+        Dos por fila en el teléfono y cuatro en fila desde `lg`, con un
+        filete entre casillas. Ancho completo del contenedor, debajo del
+        texto. Ver `identidad.datos` para de dónde sale cada uno. */}
+    <dl class="identidad-datos mt-12 grid grid-cols-2 gap-x-6 gap-y-8 lg:mt-16 lg:grid-cols-4 lg:gap-0">
+      {identidad.datos.map((d) => (
+        <div class="lg:px-8">
+          <dd class="text-3xl font-extrabold leading-none tracking-[-0.02em] text-ink-inverse sm:text-4xl lg:text-5xl">
+            <T v={d.valor} />
+          </dd>
+          <dt class="mt-2 max-w-[18ch] text-sm font-medium text-balance text-secondary-200 sm:text-base">
+            <T v={d.etiqueta} />
+          </dt>
         </div>
-      </Reveal>
-    </div>
+      ))}
+    </dl>
   </div>
 </Section>
+
+<style>
+  /* Teléfono y tablet: la foto va arriba, a sangre, y se apaga hacia abajo
+     para que el título entre sobre el navy. */
+  .identidad-foto {
+    display: block;
+    width: 100%;
+    height: 24rem;
+    margin-top: -4rem;
+    margin-bottom: -6rem;
+    object-fit: cover;
+    object-position: 50% 15%;
+    -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 45%);
+    mask-image: linear-gradient(to top, transparent 0%, #000 45%);
+    position: relative;
+    z-index: -5;
+  }
+  @media (min-width: 48rem) {
+    .identidad-foto {
+      height: 30rem;
+    }
+  }
+
+  /* Escritorio: la foto a la derecha, de arriba abajo de la sección, y se
+     funde hacia el texto y hacia la franja de datos. */
+  @media (min-width: 64rem) {
+    .identidad-foto {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: min(46%, 56rem);
+      height: 100%;
+      margin: 0;
+      object-position: 50% 12%;
+      -webkit-mask-image:
+        linear-gradient(to right, transparent 0%, #000 30%),
+        linear-gradient(to top, transparent 0%, transparent 14%, #000 45%);
+      -webkit-mask-composite: source-in;
+      mask-image:
+        linear-gradient(to right, transparent 0%, #000 30%),
+        linear-gradient(to top, transparent 0%, transparent 14%, #000 45%);
+      mask-composite: intersect;
+    }
+    .identidad-texto {
+      max-width: 54%;
+    }
+    .identidad-datos > div + div {
+      border-left: 1px solid oklch(1 0 0 / 0.16);
+    }
+    .identidad-datos > div:first-child {
+      padding-left: 0;
+    }
+  }
+  @media (min-width: 64rem) and (max-width: 79.999rem) {
+    .identidad-texto {
+      max-width: 60%;
+    }
+    .identidad-foto {
+      width: 42%;
+    }
+  }
+</style>
