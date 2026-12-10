@@ -5,6 +5,8 @@ import Section from "@components/ui/Section.astro";
 import Enfasis from "@components/ui/Enfasis.astro";
 import Reveal from "@components/motion/Reveal.astro";
 import BotonRelieve from "@components/ui/BotonRelieve.astro";
+import Icono, { type NombreIcono } from "@components/ui/Icono.astro";
+import { resolverIdiomaServidor } from "@i18n/idioma";
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -41,6 +43,15 @@ import BotonRelieve from "@components/ui/BotonRelieve.astro";
  * animan `transform` y en el mismo elemento se pisarían.
  *
  * ⚠️ QUIEN PIDE MENOS MOVIMIENTO NO VE NI LO UNO NI LO OTRO.
+ *
+ * ─── FOTO Y FRANJA (opcionales, 10-12-2026) ────────────────────────────────
+ *
+ * Para /programs, con el estilo del flyer impreso: una foto sobre fondo
+ * oscuro a la derecha que se FUNDE con el navy (máscara hacia la izquierda y
+ * hacia abajo, sin recuadro), y debajo del texto una franja de beneficios con
+ * iconos teal separados por filetes. En el teléfono la foto queda detrás del
+ * texto, a la derecha y apagada, para que el texto se siga leyendo.
+ * Sin `foto` ni `puntos` el hero es el de siempre (/resources, /agenda).
  */
 
 interface Props {
@@ -54,9 +65,15 @@ interface Props {
   cta?: Txt;
   ctaHref?: string;
   trackId?: string;
+  /** Foto sobre fondo oscuro, a la derecha. */
+  foto?: { src: string; ancho: number; alto: number; alt: Txt };
+  /** Franja de beneficios bajo el texto. */
+  puntos?: readonly { icono: NombreIcono; texto: Txt }[];
 }
 
-const { id, aria, kicker, titulo, remate, texto, cta, ctaHref, trackId } = Astro.props;
+const { id, aria, kicker, titulo, remate, texto, cta, ctaHref, trackId, foto, puntos } = Astro.props;
+// Solo hace falta para el alt de la foto; /programs es dinámica (prerender false).
+const lang = foto ? resolverIdiomaServidor(Astro.url, Astro.request.headers.get("accept-language")) : "es";
 ---
 
 <Section
@@ -64,8 +81,21 @@ const { id, aria, kicker, titulo, remate, texto, cta, ctaHref, trackId } = Astro
   tono="inverse"
   ritmo="compacto"
   ariaLabel={aria}
-  class="relative isolate overflow-hidden lg:py-24"
+  class:list={["relative isolate overflow-hidden lg:py-24", foto && "con-foto"]}
 >
+  {foto && (
+    <img
+      src={foto.src}
+      width={foto.ancho}
+      height={foto.alto}
+      alt={foto.alt[lang]}
+      data-alt-es={foto.alt.es}
+      data-alt-en={foto.alt.en}
+      fetchpriority="high"
+      decoding="async"
+      class="hero-foto"
+    />
+  )}
   <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
     <div
       data-hero-luz="a"
@@ -79,7 +109,7 @@ const { id, aria, kicker, titulo, remate, texto, cta, ctaHref, trackId } = Astro
 
   <div data-hero-encoge>
     <Reveal>
-      <div class="max-w-[58%] max-lg:max-w-none text-left">
+      <div class:list={["max-w-[58%] max-lg:max-w-none text-left", foto && "hero-texto"]}>
         <p class="text-sm font-semibold text-ink-on-inverse-brand sm:text-base lg:text-lg">
           <T v={kicker} />
         </p>
@@ -106,10 +136,70 @@ const { id, aria, kicker, titulo, remate, texto, cta, ctaHref, trackId } = Astro
         <slot />
       </div>
     </Reveal>
+
+    {puntos && (
+      <ul class="hero-puntos mt-12 grid grid-cols-2 gap-x-6 gap-y-8 lg:mt-20 lg:grid-cols-4 lg:gap-0">
+        {puntos.map((p) => (
+          <li class="flex flex-col gap-3 lg:px-6">
+            <Icono nombre={p.icono} class="size-7 text-secondary-400 lg:size-8" />
+            <span class="text-sm font-medium leading-snug text-ink-inverse sm:text-base lg:text-lg">
+              <T v={p.texto} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    )}
   </div>
 </Section>
 
 <style>
+  /* La foto se funde con el navy: dos máscaras que se cruzan, una que se
+     apaga hacia la izquierda (donde está el texto) y otra hacia abajo. */
+  .hero-foto {
+    position: absolute;
+    z-index: -5;
+    top: 0;
+    right: 0;
+    height: 100%;
+    width: 72%;
+    object-fit: cover;
+    object-position: 60% 12%;
+    opacity: 0.45;
+    -webkit-mask-image:
+      linear-gradient(to right, transparent 0%, #000 45%),
+      linear-gradient(to top, transparent 0%, #000 30%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent 0%, #000 45%),
+      linear-gradient(to top, transparent 0%, #000 30%);
+    mask-composite: intersect;
+  }
+  @media (min-width: 64rem) {
+    /* Abajo se apaga antes de la franja de puntos, para que el último no
+       caiga sobre el saco; y no pasa de 56rem en pantallas muy anchas. */
+    .hero-foto {
+      width: min(46%, 56rem);
+      object-position: 50% 8%;
+      opacity: 1;
+      -webkit-mask-image:
+        linear-gradient(to right, transparent 0%, #000 28%),
+        linear-gradient(to top, transparent 0%, transparent 12%, #000 45%);
+      mask-image:
+        linear-gradient(to right, transparent 0%, #000 28%),
+        linear-gradient(to top, transparent 0%, transparent 12%, #000 45%);
+    }
+    .hero-texto {
+      max-width: 52%;
+    }
+    /* Filetes entre los puntos, como en el flyer. */
+    .hero-puntos > li + li {
+      border-left: 1px solid oklch(1 0 0 / 0.16);
+    }
+    .hero-puntos > li:first-child {
+      padding-left: 0;
+    }
+  }
+
   @keyframes hero-pagina-luz-a {
     0%,
     100% {

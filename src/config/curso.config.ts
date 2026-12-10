@@ -4711,6 +4711,43 @@ export const copy = {
       },
       cta: { es: "Ver cómo funciona", en: "See how it works" },
       ctaHref: "#academia",
+      /* ─── FOTO Y FRANJA, COMO EN EL FLYER (10-12-2026) ──────────────────
+         Pedro pidió llevar al sitio el estilo del flyer impreso: Pedro de
+         traje sobre el navy con una luz teal detrás, y abajo una franja de
+         cuatro beneficios con iconos de línea separados por filetes. La foto
+         sale del propio flyer (fondo oscuro, por eso se funde con el navy;
+         las fotos de oficina del sitio tienen fondo claro y no servían).
+         Los cuatro textos son los del flyer, tal cual. */
+      foto: {
+        src: "/imagenes/instructor/pedro-programas.webp",
+        ancho: 1400,
+        alto: 2211,
+        alt: {
+          es: "Pedro Lira, fundador de Emprende180, de traje y con los brazos cruzados",
+          en: "Pedro Lira, founder of Entrepreneur180, in a suit with his arms crossed",
+        },
+      },
+      puntos: [
+        {
+          icono: "play",
+          texto: { es: "Capacitación en videos cortos", en: "Training in short videos" },
+        },
+        {
+          icono: "calendario",
+          texto: { es: "Un plan escrito para cada día", en: "A written plan for every day" },
+        },
+        {
+          icono: "agenda",
+          texto: { es: "CRM incluido para tus contactos", en: "A CRM included for your contacts" },
+        },
+        {
+          icono: "personas",
+          texto: {
+            es: "Embajador uno a uno y llamada semanal de equipo",
+            en: "One-on-one ambassador and a weekly team call",
+          },
+        },
+      ],
     },
 
     /* ─── LA NAVEGACIÓN RÁPIDA ────────────────────────────────────────────
