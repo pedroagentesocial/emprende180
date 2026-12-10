@@ -162,30 +162,73 @@ const NOMBRE = { es: "Emprende180", en: "Entrepreneur180" } as const;
     color: var(--color-ink-subtle);
   }
 
-  /* En tablet y escritorio todo se veía chico: una columna de 34rem en una
-     pantalla de 1440px. Se acerca la página entera con `zoom` (letra, campos,
-     casillas y botón crecen juntos y en proporción) y no pieza por pieza. Va
-     en cada bloque y no en `.registro`, porque ahí también agrandaría su
-     `min-height: 100dvh` y saldría un scroll que no hace falta. */
-  @media (min-width: 48rem) {
+  /* TABLET: en una sola columna todo se veía chico. Se acerca con `zoom`
+     (letra, campos, casillas y botón crecen juntos). Va en cada bloque y no en
+     `.registro`, que agrandaría su `min-height: 100dvh`. La cabecera no lleva
+     zoom pero el margen negativo de `.cuerpo` sí: por eso su relleno de abajo
+     crece también (4.75rem × zoom + 2.25rem de aire). */
+  @media (min-width: 48rem) and (max-width: 63.999rem) {
     .barra,
     .intro,
     .cuerpo {
       zoom: 1.12;
     }
-  }
-  @media (min-width: 64rem) {
-    .barra,
-    .intro,
-    .cuerpo {
-      zoom: 1.25;
+    .cabecera {
+      padding-bottom: 7.6rem;
     }
   }
-  @media (min-width: 100rem) {
-    .barra,
-    .intro,
+
+  /* ESCRITORIO: dos columnas, título a la izquierda y formulario a la
+     derecha, sobre el fondo oscuro de toda la pantalla y a tamaño normal.
+     Así cabe completa en una pantalla de laptop a zoom 100 %, sin scroll.
+     La cabecera se vuelve `display: contents` para que su logo, su fondo y
+     su texto entren directo a la rejilla de `.registro`. */
+  @media (min-width: 64rem) {
+    .registro {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr minmax(0, 32rem) minmax(0, 30rem) 1fr;
+      grid-template-rows: auto 1fr;
+      column-gap: 4rem;
+      padding: 1.25rem 2rem 1rem;
+      background: none;
+    }
+    .cabecera {
+      display: contents;
+    }
+    .barra {
+      grid-column: 2 / 4;
+      grid-row: 1;
+      max-width: none;
+      width: 100%;
+    }
+    .intro {
+      grid-column: 2;
+      grid-row: 2;
+      align-self: center;
+      margin: 0;
+      max-width: none;
+    }
+    .titulo {
+      font-size: clamp(2.5rem, 3.6vw, 3.25rem);
+    }
+    .sub {
+      margin-top: 1.25rem;
+      font-size: 1.1875rem;
+    }
     .cuerpo {
-      zoom: 1.4;
+      grid-column: 3;
+      grid-row: 2;
+      align-self: center;
+      margin: 0.75rem 0 0;
+      padding: 0;
+      max-width: none;
+    }
+    .pie {
+      margin-top: 0.75rem;
+      color: oklch(1 0 0 / 0.7);
     }
   }
 </style>
