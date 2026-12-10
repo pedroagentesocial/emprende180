@@ -7,6 +7,7 @@ import { interpolar } from "@i18n/formato";
 import { privacidad, terminos } from "@config/legal.config";
 import CookiePreferences from "@components/legal/CookiePreferences";
 import BotonRed from "@components/ui/BotonRed.astro";
+import { agenda, urlAgenda } from "@config/agenda.config";
 import MarcaAgua from "@components/ui/MarcaAgua.astro";
 import { getCollection } from "astro:content";
 import { articulosPublicados, blogCopy } from "@lib/blog";
@@ -103,6 +104,8 @@ const enlacesPagina = [
 
 const columnaUno = enlacesPagina.slice(0, 3);
 const columnaDos = enlacesPagina.slice(3, 6);
+/* El enlace a /agenda solo sale si hay calendario conectado: ver agenda.config. */
+const hayAgenda = urlAgenda() !== null;
 ---
 
 {/* El pie reservaba 6,5rem por debajo para que la barra flotante, que era
@@ -262,6 +265,15 @@ const columnaDos = enlacesPagina.slice(3, 6);
         >
           <T v={copy.ui.comoLlegar} />
         </a>
+        {hayAgenda && (
+          <a
+            href="/agenda"
+            data-track="pie-agenda"
+            class="mt-3 flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-inverse underline underline-offset-4 transition-colors hover:text-secondary-200"
+          >
+            <T v={agenda.enlacePie} />
+          </a>
+        )}
         <a
           href={`mailto:${contacto.email}`}
           class="mt-3 block text-sm text-secondary-200/90 transition-colors hover:text-ink-inverse"

@@ -17,6 +17,13 @@ interface ImportMetaEnv {
   /** Public. GA4 measurement ID. Empty → no analytics. */
   readonly PUBLIC_GA4_ID: string;
   /**
+   * Public. The GHL booking calendar link for /agenda ("Copy link" in GHL
+   * Calendars, e.g. https://api.leadconnectorhq.com/widget/booking/<id>).
+   * Without it /agenda shows the email and the address instead, and the footer
+   * does not link to it. Changing it needs a redeploy.
+   */
+  readonly PUBLIC_GHL_AGENDA_URL?: string;
+  /**
    * Server-only. Postgres for the student area. Any provider will do.
    * Without it: in development the area runs in memory; in production it fails
    * at startup, on purpose.
