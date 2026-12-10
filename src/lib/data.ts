@@ -135,6 +135,35 @@ export interface Coupon {
   createdAt: Date;
 }
 
+/**
+ * Alguien que se registró en /register. Es un lead, no una cuenta: ver la nota
+ * de `registros` en `db/schema.sql`. Cuando el admin lo convierte en alumno o
+ * agente, `studentId` apunta a la cuenta nueva.
+ */
+export interface Signup {
+  id: string;
+  name: string;
+  email: string;
+  /** Tal y como lo escribió. */
+  phone: string;
+  /** Cómo nos conoció. Valores en `src/config/register.config.ts`. */
+  source: string;
+  /** Opcional: aceptó recibir marketing. */
+  marketing: boolean;
+  /** Obligatorio: aceptó privacidad y términos. */
+  legal: boolean;
+  language: "es" | "en";
+  ip: string | null;
+  userAgent: string | null;
+  sentToGhl: boolean;
+  sentEmail: boolean;
+  /** La cuenta creada desde el panel, o `null` si sigue siendo lead. */
+  studentId: string | null;
+  convertedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface Progress {
   number: number;
   watchedAt: Date | null;
@@ -289,6 +318,31 @@ export interface Repo {
   /** Suma uno a "veces que alguien lo escribió". */
   recordCouponRequest(code: string): Promise<void>;
 
+  // ─── Registros de /register ────────────────────────────────────────────────
+  /**
+   * Guarda a quien se registró. Si ese correo ya estaba, actualiza sus datos y
+   * sus consentimientos y devuelve la misma fila: un doble envío no es un
+   * registro nuevo.
+   */
+  saveSignup(data: {
+    name: string;
+    email: string;
+    phone: string;
+    source: string;
+    marketing: boolean;
+    legal: boolean;
+    language: "es" | "en";
+    ip: string | null;
+    userAgent: string | null;
+  }): Promise<{ signup: Signup; repeated: boolean }>;
+  /** Anota si llegó a GHL y si salió el correo. */
+  markSignupDelivery(id: string, delivery: { ghl?: boolean; email?: boolean }): Promise<void>;
+  /** La lista para el admin, lo más nuevo primero. */
+  listSignups(filter?: { search?: string; status?: "pending" | "converted" }): Promise<Signup[]>;
+  signupById(id: string): Promise<Signup | null>;
+  /** Lo une a la cuenta que se le acaba de crear (o que ya tenía). */
+  markSignupConverted(id: string, studentId: string): Promise<void>;
+
   /** Magic-link requests for that email inside the given window. */
   countRequests(email: string, since: Date): Promise<number>;
   recordRequest(email: string): Promise<void>;
@@ -351,6 +405,25 @@ const roleFromDb = (value: unknown): Role =>
   value === "admin" ? "admin" : value === "agente" ? "agent" : "student";
 
 // ─── Postgres implementation ─────────────────────────────────────────────────
+
+const toSignup = (f: Record<string, unknown>): Signup => ({
+  id: String(f.id),
+  name: String(f.nombre),
+  email: String(f.email),
+  phone: String(f.telefono),
+  source: String(f.como_nos_conocio),
+  marketing: Boolean(f.acepta_marketing),
+  legal: Boolean(f.acepta_legal),
+  language: f.idioma === "en" ? "en" : "es",
+  ip: (f.ip as string) ?? null,
+  userAgent: (f.user_agent as string) ?? null,
+  sentToGhl: Boolean(f.enviado_ghl),
+  sentEmail: Boolean(f.enviado_correo),
+  studentId: (f.alumno_id as string) ?? null,
+  convertedAt: f.convertido_en ? new Date(f.convertido_en as string) : null,
+  createdAt: new Date(f.creado_en as string),
+  updatedAt: new Date(f.actualizado_en as string),
+});
 
 function postgresRepo(url: string): Repo {
   /* `prepare: false` is not optional in serverless: with a pooler in front
@@ -659,6 +732,67 @@ function postgresRepo(url: string): Repo {
         WHERE codigo = ${normaliseCode(code)}`;
     },
 
+    async saveSignup(d) {
+      /* `xmax = 0` es la forma de Postgres de decir "esta fila es nueva": en un
+         ON CONFLICT que actualizó, xmax trae el id de la transacción. */
+      const [f] = await sql`
+        INSERT INTO registros
+          (nombre, email, telefono, como_nos_conocio, acepta_marketing, acepta_legal, idioma, ip, user_agent)
+        VALUES (
+          ${d.name}, ${normaliseEmail(d.email)}, ${d.phone}, ${d.source}, ${d.marketing},
+          ${d.legal}, ${d.language}, ${d.ip}, ${d.userAgent}
+        )
+        ON CONFLICT (email) DO UPDATE SET
+          nombre = EXCLUDED.nombre,
+          telefono = EXCLUDED.telefono,
+          como_nos_conocio = EXCLUDED.como_nos_conocio,
+          acepta_marketing = EXCLUDED.acepta_marketing,
+          acepta_legal = EXCLUDED.acepta_legal,
+          idioma = EXCLUDED.idioma,
+          ip = EXCLUDED.ip,
+          user_agent = EXCLUDED.user_agent,
+          actualizado_en = now()
+        RETURNING *, (xmax = 0) AS es_nueva`;
+      return { signup: toSignup(f!), repeated: !f!.es_nueva };
+    },
+
+    async markSignupDelivery(id, { ghl, email }) {
+      await sql`
+        UPDATE registros SET
+          enviado_ghl = COALESCE(${ghl ?? null}, enviado_ghl),
+          enviado_correo = COALESCE(${email ?? null}, enviado_correo)
+        WHERE id = ${id}`;
+    },
+
+    async listSignups(filter = {}) {
+      const bySearch = filter.search
+        ? sql`AND (nombre ILIKE ${"%" + filter.search + "%"} OR email ILIKE ${"%" + filter.search + "%"} OR telefono ILIKE ${"%" + filter.search + "%"})`
+        : sql``;
+      const byStatus =
+        filter.status === "pending"
+          ? sql`AND alumno_id IS NULL`
+          : filter.status === "converted"
+            ? sql`AND alumno_id IS NOT NULL`
+            : sql``;
+      const rows = await sql`
+        SELECT * FROM registros
+        WHERE true ${bySearch} ${byStatus}
+        ORDER BY creado_en DESC
+        LIMIT 2000`;
+      return rows.map(toSignup);
+    },
+
+    async signupById(id) {
+      const [f] = await sql`SELECT * FROM registros WHERE id = ${id} LIMIT 1`;
+      return f ? toSignup(f) : null;
+    },
+
+    async markSignupConverted(id, studentId) {
+      await sql`
+        UPDATE registros SET alumno_id = ${studentId}, convertido_en = now()
+        WHERE id = ${id}`;
+    },
+
     async countRequests(email, since) {
       const [f] = await sql`
         SELECT count(*)::int AS n FROM peticiones_acceso
@@ -691,6 +825,8 @@ function memoryRepo(): Repo {
   const requests: { email: string; at: Date }[] = [];
   /** Por código normalizado, igual que en Postgres manda el UNIQUE. */
   const coupons = new Map<string, Coupon>();
+  /** Por correo, igual que el UNIQUE de Postgres. */
+  const signups = new Map<string, Signup>();
 
   const progressKey = (a: string, n: number) => `${a}:${n}`;
   let n = 0;
@@ -1073,6 +1209,65 @@ function memoryRepo(): Repo {
       const k = normaliseCode(code);
       const c = coupons.get(k);
       if (c) coupons.set(k, { ...c, timesRequested: c.timesRequested + 1 });
+    },
+
+    async saveSignup(d) {
+      const email = normaliseEmail(d.email);
+      const prev = signups.get(email);
+      const now = new Date();
+      const signup: Signup = {
+        id: prev?.id ?? newId(),
+        name: d.name,
+        email,
+        phone: d.phone,
+        source: d.source,
+        marketing: d.marketing,
+        legal: d.legal,
+        language: d.language,
+        ip: d.ip,
+        userAgent: d.userAgent,
+        sentToGhl: prev?.sentToGhl ?? false,
+        sentEmail: prev?.sentEmail ?? false,
+        studentId: prev?.studentId ?? null,
+        convertedAt: prev?.convertedAt ?? null,
+        createdAt: prev?.createdAt ?? now,
+        updatedAt: now,
+      };
+      signups.set(email, signup);
+      return { signup, repeated: !!prev };
+    },
+    async markSignupDelivery(id, { ghl, email }) {
+      for (const [k, s] of signups) {
+        if (s.id !== id) continue;
+        signups.set(k, { ...s, sentToGhl: ghl ?? s.sentToGhl, sentEmail: email ?? s.sentEmail });
+      }
+    },
+    async listSignups(filter = {}) {
+      const q = filter.search?.toLowerCase();
+      return [...signups.values()]
+        .filter(
+          (s) =>
+            !q ||
+            s.name.toLowerCase().includes(q) ||
+            s.email.includes(q) ||
+            s.phone.includes(q),
+        )
+        .filter((s) =>
+          filter.status === "pending"
+            ? !s.studentId
+            : filter.status === "converted"
+              ? !!s.studentId
+              : true,
+        )
+        .sort((a, b) => +b.createdAt - +a.createdAt);
+    },
+    async signupById(id) {
+      return [...signups.values()].find((s) => s.id === id) ?? null;
+    },
+    async markSignupConverted(id, studentId) {
+      for (const [k, s] of signups) {
+        if (s.id === id) signups.set(k, { ...s, studentId, convertedAt: new Date() });
+      }
     },
 
     async countRequests(email, since) {

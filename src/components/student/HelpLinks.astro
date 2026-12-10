@@ -2,6 +2,7 @@
 import T from "@components/i18n/T.astro";
 import Icono, { type NombreIcono } from "@components/ui/Icono.astro";
 import { contacto } from "@config/curso.config";
+import { legalConfig } from "@config/legal.config";
 import { studentCopy } from "@config/studentArea";
 import { resolverIdiomaServidor, type Txt } from "@i18n/idioma";
 
@@ -177,4 +178,32 @@ const enSidebar = variant === "sidebar";
       ))
     }
   </ul>
+
+  {/* Lo legal, que antes daba el pie de la web. Pequeño y al final: tiene que
+      estar a mano, no competir con la ayuda. */}
+  <p
+    class:list={[
+      "flex flex-wrap gap-x-2 gap-y-1 px-3 pt-3 text-xs",
+      enSidebar ? "text-white/45" : "text-ink-subtle",
+    ]}
+  >
+    {
+      [legalConfig.privacidad, legalConfig.terminos].map((doc, i) => (
+        <>
+          {i > 0 && <span aria-hidden="true">·</span>}
+          <a
+            href={`/legal/${doc.slug}`}
+            target="_blank"
+            rel="noopener"
+            class:list={[
+              "underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2",
+              enSidebar ? "hover:text-white focus-visible:outline-focus-inverse" : "hover:text-ink focus-visible:outline-focus",
+            ]}
+          >
+            <T v={doc.titulo} />
+          </a>
+        </>
+      ))
+    }
+  </p>
 </section>

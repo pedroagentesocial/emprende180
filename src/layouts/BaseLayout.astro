@@ -39,6 +39,12 @@ interface Props {
    * título. Sirve cuando el <title> es una versión corta o larga del nombre.
    */
   miga?: Txt;
+  /**
+   * Quita los botones flotantes de llamar y de chat. Para la plataforma
+   * (10-12-2026, lo pidió el cliente): dentro de un panel tapan las tablas y
+   * la ayuda ya está en "¿Necesitas algo?".
+   */
+  sinFlotantes?: boolean;
 }
 
 const {
@@ -46,6 +52,7 @@ const {
   descripcion = sitio.descripcion,
   noindex = false,
   miga,
+  sinFlotantes = false,
 } = Astro.props;
 
 /**
@@ -430,9 +437,9 @@ const descripciones = { es: descripcion.es, en: descripcion.en };
     <CookieBanner client:idle lang={lang} />
     {/* El botón de chat, abajo a la derecha. Hoy es la maqueta a la espera
         del embebido de GoHighLevel: ver la cabecera del componente. */}
-    <ChatWidget />
+    {!sinFlotantes && <ChatWidget />}
     {/* El botón de llamar, encima de la burbuja del chat. */}
-    <BotonLlamar />
+    {!sinFlotantes && <BotonLlamar />}
 
     {/* Mantiene <title> y la meta description en sincronía con el idioma
         cuando se cambia sin recargar. El resto del texto lo resuelve el CSS. */}

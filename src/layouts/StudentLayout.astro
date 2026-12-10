@@ -1,6 +1,5 @@
 ---
 import BaseLayout from "@layouts/BaseLayout.astro";
-import Footer from "@components/layout/Footer.astro";
 import T from "@components/i18n/T.astro";
 import Icono from "@components/ui/Icono.astro";
 import PortalNav from "@components/student/PortalNav.astro";
@@ -38,8 +37,9 @@ import type { Role, Student } from "@lib/data";
  *
  * ─── WHAT STAYS FROM THE OLD SHELL ─────────────────────────────────────────
  *
- * The landing's footer: the legal links and the phone number have to be within
- * reach in here too. And the `pageshow` guard, which is half of the sign-out
+ * NOT the landing's footer anymore (removed 10-12-2026, at the client's
+ * request): the phone, the email and the legal links live in `HelpLinks`.
+ * What does stay is the `pageshow` guard, which is half of the sign-out
  * fix — see the note at the bottom.
  */
 
@@ -99,7 +99,7 @@ const signOutOscuro =
   "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-white/25 px-3.5 text-sm font-semibold text-primary-100 transition-colors hover:border-white hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-inverse";
 ---
 
-<BaseLayout titulo={pageTitle} descripcion={studentCopy.intro} noindex>
+<BaseLayout titulo={pageTitle} descripcion={studentCopy.intro} noindex sinFlotantes>
   {/* ⚠️ EL PIE VA FUERA DE ESTA FILA, ABAJO Y A TODO EL ANCHO. Estaba dentro de
       la columna de contenido, así que la franja navy empezaba a la derecha de la
       barra lateral y se veía cortada por la mitad. Un pie es del sitio entero,
@@ -279,7 +279,10 @@ const signOutOscuro =
     </div>
   </div>
 
-  <Footer />
+  {/* ⚠️ SIN EL PIE DE LA WEB (10-12-2026). Lo quitó el cliente: un pie de
+      página de landing al final de un panel se ve raro. Lo que daba —teléfono,
+      correo y enlaces legales— sigue a mano en "¿Necesitas algo?"
+      (`HelpLinks.astro`), en la columna en escritorio y al final en móvil. */}
 
   {/* ─────────────────────────────────────────────────────────────────────────
       THE BACK BUTTON AFTER SIGNING OUT

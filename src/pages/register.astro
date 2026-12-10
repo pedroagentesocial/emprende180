@@ -1,0 +1,164 @@
+---
+import BaseLayout from "@layouts/BaseLayout.astro";
+import T from "@components/i18n/T.astro";
+import LanguageSwitch from "@components/i18n/LanguageSwitch";
+import RegisterForm from "@components/ui/RegisterForm";
+import { sitio } from "@config/curso.config";
+import { registro } from "@config/register.config";
+import { resolverIdiomaServidor } from "@i18n/idioma";
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * /register — el registro de interesados
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * Se llega desde un QR o un enlace compartido, casi siempre con el teléfono.
+ * Por eso: una columna, el formulario arriba del pliegue en móvil, sin barra
+ * de navegación ni pie (cada enlace es una salida antes de terminar). Lo legal
+ * queda enlazado en la casilla obligatoria.
+ *
+ * Quien se registra es un LEAD y no una cuenta: lo ve el admin en
+ * /student/leads, el equipo lo contacta y desde ahí se le hace alumno o agente.
+ *
+ * Los textos viven en `src/config/register.config.ts`.
+ * `noindex`: es una puerta para compartir, no una página para el buscador.
+ */
+export const prerender = false;
+
+const lang = resolverIdiomaServidor(Astro.url, Astro.request.headers.get("accept-language"));
+
+const LOGOS_BLANCO = { es: sitio.logoHorizontalBlanco, en: sitio.logoHorizontalBlancoEn } as const;
+const NOMBRE = { es: "Emprende180", en: "Entrepreneur180" } as const;
+---
+
+<BaseLayout titulo={registro.titulo} descripcion={registro.subtitulo} noindex>
+  <div class="registro">
+    <header class="cabecera">
+      <div class="fondo" aria-hidden="true"></div>
+
+      <div class="barra">
+        <a href="/" class="logo" aria-label={lang === "en" ? "Go to the home page" : "Ir al inicio"}>
+          {(["es", "en"] as const).map((l) => (
+            <img
+              data-t={l}
+              lang={l}
+              src={LOGOS_BLANCO[l].src}
+              width={LOGOS_BLANCO[l].w}
+              height={LOGOS_BLANCO[l].h}
+              alt={NOMBRE[l]}
+              fetchpriority="high"
+            />
+          ))}
+        </a>
+        <LanguageSwitch client:load lang={lang} tono="oscuro" />
+      </div>
+
+      <div class="intro">
+        <h1 class="titulo"><T v={registro.titulo} /></h1>
+        <p class="sub"><T v={registro.subtitulo} /></p>
+      </div>
+    </header>
+
+    <main id="contenido" class="cuerpo">
+      <div class="tarjeta">
+        <RegisterForm client:load lang={lang} />
+      </div>
+      <p class="pie">
+        © {new Date().getFullYear()} <T v={sitio.nombre} />
+      </p>
+    </main>
+  </div>
+</BaseLayout>
+
+<style>
+  .registro {
+    min-height: 100dvh;
+    background: var(--color-surface-muted);
+  }
+
+  .cabecera {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: #fff;
+    padding: 1.25rem 1.25rem 6.5rem;
+  }
+  /* El mismo fondo de manchas desenfocadas que /subscribe: CSS, sin imagen. */
+  .fondo {
+    position: absolute;
+    inset: -20%;
+    z-index: -1;
+    background:
+      radial-gradient(42% 38% at 22% 18%, oklch(0.62 0.13 255 / 0.95), transparent 70%),
+      radial-gradient(38% 42% at 78% 32%, oklch(0.55 0.1 196 / 0.85), transparent 70%),
+      radial-gradient(46% 40% at 32% 76%, oklch(0.42 0.12 268 / 0.9), transparent 72%),
+      radial-gradient(40% 36% at 72% 88%, oklch(0.5 0.09 210 / 0.8), transparent 70%),
+      oklch(0.287 0.0718 253.9);
+    filter: blur(28px);
+  }
+
+  .barra {
+    max-width: 34rem;
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .logo {
+    display: inline-flex;
+    border-radius: 0.5rem;
+  }
+  .logo img {
+    height: 2.25rem;
+    width: auto;
+  }
+  .logo:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 4px;
+  }
+
+  .intro {
+    max-width: 34rem;
+    margin: 2.25rem auto 0;
+  }
+  .titulo {
+    font-size: clamp(1.75rem, 6.5vw, 2.5rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .sub {
+    margin-top: 0.9rem;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    color: oklch(1 0 0 / 0.86);
+    text-wrap: pretty;
+  }
+
+  .cuerpo {
+    max-width: 34rem;
+    margin: -4.75rem auto 0;
+    padding: 0 1rem 2.5rem;
+    position: relative;
+  }
+  .tarjeta {
+    background: var(--color-surface);
+    border-radius: 1.5rem;
+    padding: 1.75rem 1.25rem;
+    box-shadow: 0 24px 60px -28px oklch(0.287 0.0718 253.9 / 0.45);
+    border: 1px solid var(--color-line);
+  }
+  @media (min-width: 30rem) {
+    .tarjeta {
+      padding: 2.25rem 2rem;
+    }
+  }
+  .pie {
+    margin-top: 1.5rem;
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--color-ink-subtle);
+  }
+</style>

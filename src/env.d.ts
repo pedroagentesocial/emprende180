@@ -48,6 +48,11 @@ interface ImportMetaEnv {
    * Two audiences, two workflows.
    */
   readonly GHL_ALUMNOS_WEBHOOK_URL: string;
+  /**
+   * Server-only. Optional "Inbound Webhook" for the /register sign-ups. Empty:
+   * they go through `GHL_WEBHOOK_URL`, tagged `registro`.
+   */
+  readonly GHL_REGISTRO_WEBHOOK_URL: string;
   readonly TURNSTILE_SITE_KEY: string;
   readonly TURNSTILE_SECRET_KEY: string;
 }

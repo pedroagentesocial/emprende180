@@ -317,6 +317,7 @@ export const studentCopy = {
     aria: { es: "Secciones del portal", en: "Portal sections" },
     home: { es: "Inicio", en: "Home" },
     people: { es: "Alumnos", en: "Students" },
+    leads: { es: "Registros", en: "Sign-ups" },
     agents: { es: "Agentes", en: "Agents" },
     coupons: { es: "Cupones", en: "Coupons" },
     settings: { es: "Ajustes", en: "Settings" },
