@@ -1173,13 +1173,17 @@ export const instructor = {
   fotoOficina: "/imagenes/instructor/pedro-oficina.webp",
   /** Los demás retratos, cada uno con su `alt`: describen la escena, no solo el nombre. */
   retratos: {
+    /* ⚠️ DESDE EL 10-12-2026 ES LA DEL PUÑETAZO, que salió de la portada
+       porque allí se recortaba. Es 4:5 como este hueco, así que cabe entera.
+       La anterior, de traje y con gafas, sigue en
+       /imagenes/instructor/instructor.webp. */
     estudio: {
-      src: "/imagenes/instructor/instructor.webp",
-      ancho: 800,
-      alto: 1000,
+      src: "/imagenes/pedro/pedro-punch.webp",
+      ancho: 1200,
+      alto: 1498,
       alt: {
-        es: "Pedro Lira, de traje y con gafas, en un retrato de estudio",
-        en: "Pedro Lira in a suit and glasses, studio portrait",
+        es: "Pedro Lira sonriendo y lanzando un puñetazo hacia la cámara",
+        en: "Pedro Lira smiling and throwing a punch toward the camera",
       },
     },
     dePie: {
@@ -5858,8 +5862,8 @@ export const copy = {
       en: "A woman smiling while talking on the phone at home",
     },
     fotoSecundaria: {
-      es: "Pedro Lira sonriendo y lanzando un puñetazo hacia la cámara",
-      en: "Pedro Lira smiling and throwing a punch toward the camera",
+      es: "Un hombre gesticulando mientras habla por teléfono en la calle",
+      en: "A man gesturing while talking on the phone in the street",
     },
     /* La tercera no es ninguna de las dos caras del héroe: es una
        conversación entre dos, que es de lo que va la sección. */

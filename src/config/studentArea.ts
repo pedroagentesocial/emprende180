@@ -720,6 +720,19 @@ export const studentCopy = {
     /* ─── Cambiar el rol ──────────────────────────────────────────────── */
     makeAgent: { es: "Hacer agente", en: "Make agent" },
     makeStudent: { es: "Hacer alumno", en: "Make student" },
+    /* Desde el 10-12-2026 (pedido de Pedro): antes, hacer admin a alguien solo
+       se podía mandando el formulario a mano. Lleva confirmación porque un
+       admin lo ve y lo puede todo. */
+    makeAdmin: { es: "Hacer admin", en: "Make admin" },
+    removeAdmin: { es: "Quitar admin", en: "Remove admin" },
+    confirmMakeAdmin: {
+      es: "¿Hacer admin a {email}? Podrá verlo y hacerlo todo en el panel.",
+      en: "Make {email} an admin? They will be able to see and do everything in the panel.",
+    },
+    confirmRemoveAdmin: {
+      es: "¿Quitarle el admin a {email}? Pasará a ser agente.",
+      en: "Remove admin from {email}? They will become an agent.",
+    },
   },
 
   /** For anyone who got here by mistake. */
