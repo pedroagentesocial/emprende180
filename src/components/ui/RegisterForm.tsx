@@ -246,7 +246,7 @@ export function RegisterForm({ lang: inicial }: { lang?: Idioma }) {
       </div>
 
       <div className="mt-6 grid gap-4 rounded-xl bg-surface-muted p-4">
-        <label className="flex cursor-pointer items-start gap-3 text-[0.8125rem] leading-snug text-ink-muted">
+        <label className="flex cursor-pointer items-start gap-3 text-xs leading-[1.45] text-ink-muted">
           <input
             type="checkbox"
             name="marketing"
@@ -260,7 +260,7 @@ export function RegisterForm({ lang: inicial }: { lang?: Idioma }) {
           </span>
         </label>
 
-        <label className="flex cursor-pointer items-start gap-3 text-[0.8125rem] leading-snug text-ink-muted">
+        <label className="flex cursor-pointer items-start gap-3 text-xs leading-[1.45] text-ink-muted">
           <input
             type="checkbox"
             name="legal"
