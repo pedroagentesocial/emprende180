@@ -240,3 +240,41 @@ ALTER TABLE alumnos ADD COLUMN IF NOT EXISTS origen text;
 
 -- Para contar de dónde viene la gente sin recorrer la tabla entera.
 CREATE INDEX IF NOT EXISTS alumnos_origen ON alumnos (origen, alta_en DESC);
+
+-- ─── REGISTROS DE /register (10-12-2026) ────────────────────────────────────
+-- Quien se apunta en /register: nombre, correo, teléfono y cómo nos conoció.
+-- NO es una cuenta de `alumnos`: es un lead. El equipo lo contacta y, desde
+-- /student/leads, el admin decide a quién convertir en alumno o en agente.
+-- Al hacerlo se crea la cuenta y `alumno_id` apunta a ella.
+--
+-- ⚠️ LOS DOS CONSENTIMIENTOS VAN EN DOS COLUMNAS, Y CON FECHA E IP. Aceptar el
+-- aviso de privacidad y los términos es obligatorio; aceptar marketing es
+-- opcional y aparte. Juntarlos haría que el permiso de marketing fuera
+-- condición para registrarse, que es justo lo que la TCPA no deja. La IP y la
+-- fecha son la prueba si alguien dice que nunca aceptó.
+--
+-- ⚠️ UNA FILA POR CORREO. Si se registra dos veces se actualizan sus datos.
+CREATE TABLE IF NOT EXISTS registros (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nombre            text NOT NULL,
+  email             text NOT NULL UNIQUE,
+  telefono          text NOT NULL,
+  -- 'facebook' | 'instagram' | 'tiktok' | 'youtube' | 'evento' |
+  -- 'recomendacion' | 'google' | 'revista' | 'otro'. Sin CHECK, como `rol`:
+  -- la lista vive en `src/config/register.config.ts`.
+  como_nos_conocio  text NOT NULL,
+  acepta_marketing  boolean NOT NULL DEFAULT false,
+  acepta_legal      boolean NOT NULL,
+  idioma            text NOT NULL DEFAULT 'es',
+  ip                text,
+  user_agent        text,
+  -- Si llegó a GHL y si salió el correo de confirmación.
+  enviado_ghl       boolean NOT NULL DEFAULT false,
+  enviado_correo    boolean NOT NULL DEFAULT false,
+  -- La cuenta que se le creó desde el panel. NULL = sigue siendo lead.
+  alumno_id         uuid REFERENCES alumnos(id) ON DELETE SET NULL,
+  convertido_en     timestamptz,
+  creado_en         timestamptz NOT NULL DEFAULT now(),
+  actualizado_en    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS registros_fecha ON registros (creado_en DESC);

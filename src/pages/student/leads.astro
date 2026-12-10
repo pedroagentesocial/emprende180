@@ -1,0 +1,437 @@
+---
+import StudentLayout from "@layouts/StudentLayout.astro";
+import T from "@components/i18n/T.astro";
+import Icono from "@components/ui/Icono.astro";
+import { repo, type Role, type Student } from "@lib/data";
+import { canAdminister, assignableRoles } from "@lib/permissions";
+import { sendMagicLink } from "@lib/auth";
+import { LOGIN_EMAIL } from "@lib/loginEmail";
+import { avisarAGhl } from "@lib/ghl";
+import { ghlRegistroConectado } from "@lib/register";
+import { etiquetaComoNosConocio } from "@config/register.config";
+import { resolverIdiomaServidor, LOCALES } from "@i18n/idioma";
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * /student/leads — quien se registró en /register
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * La lista de interesados. El equipo los contacta y, desde aquí, el admin
+ * selecciona a quién convertir en ALUMNO o en AGENTE.
+ *
+ * ⚠️ SOLO EL ADMIN. Es la lista completa de contactos: un agente recibe el
+ * mismo 404 que un alumno, como en cupones.
+ *
+ * ─── CONVERTIR ─────────────────────────────────────────────────────────────
+ *
+ * Por cada lead seleccionado:
+ *   · Si NO tiene cuenta: se le crea con el rol elegido, con su nombre,
+ *     teléfono y cómo nos conoció; se le manda su enlace de acceso y se avisa
+ *     a GHL (`alta`), igual que un alta desde "Alumnos".
+ *   · Si YA tiene cuenta con ese correo: no se toca su rol ni sus datos —
+ *     cambiar un rol es una decisión que se toma en "Alumnos", viéndolo—; solo
+ *     se enlaza el lead con esa cuenta y se avisa en pantalla.
+ *
+ * ⚠️ EL ROL SE COMPRUEBA CONTRA `assignableRoles`, no contra el botón: un POST
+ * se puede mandar a mano con cualquier valor.
+ */
+export const prerender = false;
+
+const me = Astro.locals.student!;
+if (!canAdminister(me)) return new Response(null, { status: 404 });
+
+const r = repo();
+const lang = resolverIdiomaServidor(Astro.url, Astro.request.headers.get("accept-language"));
+const say = (t: { es: string; en: string }) => t[lang];
+
+// ─── La conversión ────────────────────────────────────────────────────────────
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const rol = String(form.get("rol") ?? "") as Role;
+  /* ⚠️ SOLO IDS CON FORMATO VÁLIDO. Un id mal formado ("abc") hace que
+     Postgres falle al convertirlo a uuid y la página respondía un 500. Se
+     aceptan los uuid de Postgres y los `dev-N` del almacén en memoria. */
+  const ID_VALIDO = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|dev-\d+)$/i;
+  const ids = [...new Set(form.getAll("ids").map(String))].filter((id) => ID_VALIDO.test(id)).slice(0, 200);
+  const destino = new URL("/student/leads", Astro.url);
+  destino.search = String(form.get("volver") ?? "");
+
+  let creados = 0;
+  let yaTenian = 0;
+
+  if ((rol === "student" || rol === "agent") && assignableRoles(me).includes(rol) && ids.length) {
+    for (const id of ids) {
+      const lead = await r.signupById(id);
+      if (!lead || lead.studentId) continue;
+
+      const existente = await r.studentByEmail(lead.email);
+      if (existente) {
+        await r.markSignupConverted(lead.id, existente.id);
+        yaTenian++;
+        continue;
+      }
+
+      const [nombre, ...resto] = lead.name.trim().split(/\s+/);
+      const nuevo = await r.createStudent({
+        email: lead.email,
+        name: nombre || lead.name,
+        lastName: resto.join(" ") || null,
+        role: rol,
+        language: lead.language,
+        registeredBy: null,
+        phone: lead.phone,
+        source: lead.source,
+      });
+      await r.markSignupConverted(lead.id, nuevo.id);
+      creados++;
+
+      /* El acceso y GHL no pueden deshacer el alta: si fallan, la cuenta ya
+         existe y el enlace se puede reenviar desde "Alumnos". */
+      await sendMagicLink(nuevo.email, nuevo.language, new URL(Astro.url.origin), LOGIN_EMAIL).catch((e) =>
+        console.warn("[leads] No se pudo mandar el acceso:", e instanceof Error ? e.message : e),
+      );
+      await avisarAGhl("alta", nuevo, me);
+    }
+  }
+
+  const como = rol === "agent" ? { es: "agentes", en: "agents" } : { es: "alumnos", en: "students" };
+  const partes = [
+    creados &&
+      (lang === "en"
+        ? `${creados} new ${creados === 1 ? como.en.slice(0, -1) : como.en} created and access sent.`
+        : `${creados} ${creados === 1 ? (rol === "agent" ? "agente nuevo creado" : "alumno nuevo creado") : `${como.es} nuevos creados`}; ya se les mandó su acceso.`),
+    yaTenian &&
+      (lang === "en"
+        ? `${yaTenian} already had an account: linked, role unchanged (change it in Students).`
+        : `${yaTenian} ya ${yaTenian === 1 ? "tenía" : "tenían"} cuenta: se enlazó sin cambiar su rol (cámbialo en Alumnos).`),
+  ].filter(Boolean);
+  destino.searchParams.set("t", partes.length ? "ok" : "error");
+  destino.searchParams.set(
+    "m",
+    partes.length
+      ? partes.join(" ")
+      : say({ es: "No seleccionaste a nadie pendiente.", en: "You didn't select anyone pending." }),
+  );
+  return Astro.redirect(destino.pathname + destino.search, 303);
+}
+
+// ─── La lista ─────────────────────────────────────────────────────────────────
+const q = (Astro.url.searchParams.get("q") ?? "").trim().slice(0, 80);
+const vista = (["pendientes", "convertidos", "todos"] as const).find(
+  (v) => v === Astro.url.searchParams.get("ver"),
+) ?? "pendientes";
+
+const lista = await r.listSignups({
+  search: q || undefined,
+  status: vista === "pendientes" ? "pending" : vista === "convertidos" ? "converted" : undefined,
+});
+const todos = await r.listSignups();
+const total = todos.length;
+const pendientes = todos.filter((s) => !s.studentId).length;
+const conMarketing = todos.filter((s) => s.marketing).length;
+
+/* Para pintar "Alumno" / "Agente" en los ya convertidos. */
+const cuentas = new Map<string, Student>(
+  lista.some((s) => s.studentId) ? (await r.listStudents()).map((s) => [s.id, s]) : [],
+);
+
+const ghlOn = ghlRegistroConectado();
+const tipo = Astro.url.searchParams.get("t");
+const mensaje = Astro.url.searchParams.get("m");
+const aviso = mensaje && (tipo === "ok" || tipo === "error") ? { tipo, texto: mensaje } : null;
+
+const fecha = (d: Date) =>
+  new Intl.DateTimeFormat(LOCALES[lang], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(d);
+
+const qs = (extra: Record<string, string>) => {
+  const idioma = Astro.url.searchParams.get("lang");
+  const p = new URLSearchParams({
+    ...(q ? { q } : {}),
+    ...(idioma ? { lang: idioma } : {}),
+    ver: vista,
+    ...extra,
+  });
+  return `?${p}`;
+};
+const enlacePublico = new URL("/register", Astro.url).toString();
+const volver = qs({}).slice(1);
+
+const titulo = { es: "Registros", en: "Sign-ups" };
+const cell = "px-4 py-3 text-sm align-top";
+const sello = (on: boolean) =>
+  on
+    ? "inline-flex items-center gap-1.5 rounded-full bg-secondary-100 px-2.5 py-1 text-xs font-bold text-secondary-800"
+    : "inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-1 text-xs font-bold text-ink-muted";
+const rolTxt: Record<Role, { es: string; en: string }> = {
+  student: { es: "Alumno", en: "Student" },
+  agent: { es: "Agente", en: "Agent" },
+  admin: { es: "Admin", en: "Admin" },
+};
+const boton =
+  "inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-45";
+---
+
+<StudentLayout title={titulo} student={me} heading={titulo}>
+  <div class="max-w-5xl">
+    <p class="max-w-2xl text-base text-pretty text-ink-muted">
+      <T
+        v={{
+          es: "Las personas que se registraron en la página de registro. Contáctalas y, cuando decidas, selecciónalas para hacerlas alumnos o agentes: se les crea la cuenta y se les manda su acceso.",
+          en: "People who signed up on the registration page. Reach out and, when you decide, select them to make them students or agents: their account is created and their access is sent.",
+        }}
+      />
+    </p>
+
+    <div class="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-4">
+      <span class="text-sm font-semibold text-ink-muted">
+        <T v={{ es: "Enlace del registro:", en: "Sign-up link:" }} />
+      </span>
+      <a href="/register" target="_blank" rel="noopener" class="font-mono text-sm font-bold break-all text-ink-brand underline underline-offset-2">
+        {enlacePublico}
+      </a>
+    </div>
+
+    {
+      !ghlOn && (
+        <p role="status" class="mt-4 rounded-xl border border-error-500 bg-error-50 px-4 py-3 text-sm text-pretty text-error-700">
+          <T
+            v={{
+              es: "GHL no está conectado: falta GHL_REGISTRO_WEBHOOK_URL o GHL_WEBHOOK_URL. Los registros se guardan aquí, pero no llegan al CRM.",
+              en: "GHL isn't connected: GHL_REGISTRO_WEBHOOK_URL or GHL_WEBHOOK_URL is missing. Sign-ups are saved here but don't reach the CRM.",
+            }}
+          />
+        </p>
+      )
+    }
+
+    {
+      aviso && (
+        <p
+          role="status"
+          class:list={[
+            "mt-4 rounded-xl border px-4 py-3 text-sm text-pretty",
+            aviso.tipo === "ok" ? "border-secondary-300 bg-secondary-50 text-ink" : "border-error-500 bg-error-50 text-error-700",
+          ]}
+        >
+          {aviso.texto}
+        </p>
+      )
+    }
+
+    <dl class="mt-6 grid gap-3 sm:grid-cols-3">
+      <div class="rounded-2xl border border-line bg-surface p-5">
+        <dt class="text-xs font-bold tracking-wide text-ink-subtle uppercase"><T v={{ es: "Registros", en: "Sign-ups" }} /></dt>
+        <dd class="mt-1 text-3xl font-bold tabular-nums text-ink">{total}</dd>
+      </div>
+      <div class="rounded-2xl border border-line bg-surface p-5">
+        <dt class="text-xs font-bold tracking-wide text-ink-subtle uppercase"><T v={{ es: "Por contactar", en: "To contact" }} /></dt>
+        <dd class="mt-1 text-3xl font-bold tabular-nums text-ink">{pendientes}</dd>
+      </div>
+      <div class="rounded-2xl border border-line bg-surface p-5">
+        <dt class="text-xs font-bold tracking-wide text-ink-subtle uppercase"><T v={{ es: "Aceptan marketing", en: "Accept marketing" }} /></dt>
+        <dd class="mt-1 text-3xl font-bold tabular-nums text-ink">{conMarketing}</dd>
+      </div>
+    </dl>
+
+    {/* ─── Vistas, búsqueda y exportar ──────────────────────────────────── */}
+    <div class="mt-6 flex flex-wrap items-center gap-2" role="tablist" aria-label="Filtro">
+      {(
+        [
+          ["pendientes", { es: "Por contactar", en: "To contact" }],
+          ["convertidos", { es: "Ya son alumnos o agentes", en: "Already students or agents" }],
+          ["todos", { es: "Todos", en: "All" }],
+        ] as const
+      ).map(([v, label]) => (
+        <a
+          href={`?${new URLSearchParams({ ...(q ? { q } : {}), ver: v })}`}
+          aria-current={vista === v ? "page" : undefined}
+          class:list={[
+            "inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold",
+            vista === v ? "bg-primary-800 text-ink-inverse" : "border border-line-strong text-ink-muted hover:text-ink",
+          ]}
+        >
+          <T v={label} />
+        </a>
+      ))}
+    </div>
+
+    <form method="GET" class="mt-4 flex flex-wrap items-center gap-3">
+      <input type="hidden" name="ver" value={vista} />
+      <label for="q" class="sr-only"><T v={{ es: "Buscar", en: "Search" }} /></label>
+      <input
+        id="q"
+        name="q"
+        type="search"
+        value={q}
+        placeholder={lang === "en" ? "Name, email or phone" : "Nombre, correo o teléfono"}
+        class="min-h-11 flex-1 rounded-full border border-line-strong bg-surface px-4 text-sm text-ink placeholder:text-ink-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      />
+      <button type="submit" class="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-sm font-bold text-ink-muted hover:text-ink">
+        <Icono nombre="lupa" class="size-4" grosor={2} /><T v={{ es: "Buscar", en: "Search" }} />
+      </button>
+      <a
+        href={`/student/leads.csv${qs({})}`}
+        class="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-sm font-bold text-ink-muted hover:text-ink"
+      >
+        <Icono nombre="flecha" class="size-4 rotate-90" grosor={2.2} /><T v={{ es: "Descargar CSV", en: "Download CSV" }} />
+      </a>
+    </form>
+
+    {/* ─── La lista, con selección ──────────────────────────────────────── */}
+    <form method="POST" class="mt-6" id="convertir">
+      <input type="hidden" name="volver" value={volver} />
+      {
+        lista.length === 0 ? (
+          <p class="rounded-2xl border border-dashed border-line-strong px-6 py-10 text-center text-base text-pretty text-ink-muted">
+            {q ? (
+              <T v={{ es: "Nadie coincide con esa búsqueda.", en: "Nobody matches that search." }} />
+            ) : vista === "pendientes" ? (
+              <T v={{ es: "No hay nadie por contactar. Comparte el enlace de arriba.", en: "Nobody left to contact. Share the link above." }} />
+            ) : (
+              <T v={{ es: "Todavía no hay nadie aquí.", en: "Nobody here yet." }} />
+            )}
+          </p>
+        ) : (
+          <>
+            {vista !== "convertidos" && (
+              <div class="mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-3">
+                <span class="px-2 text-sm font-semibold text-ink-muted" data-contador>
+                  <T v={{ es: "Selecciona a quién convertir", en: "Select who to convert" }} />
+                </span>
+                <span class="ml-auto flex flex-wrap gap-2">
+                  <button type="submit" name="rol" value="student" data-accion class={`${boton} bg-cta text-ink-inverse shadow-cta hover:bg-cta-hover`}>
+                    <Icono nombre="academia" class="size-4" grosor={2} />
+                    <T v={{ es: "Hacer alumnos", en: "Make students" }} />
+                  </button>
+                  <button type="submit" name="rol" value="agent" data-accion class={`${boton} bg-primary-800 text-ink-inverse hover:bg-primary-900`}>
+                    <Icono nombre="megafono" class="size-4" grosor={2} />
+                    <T v={{ es: "Hacer agentes", en: "Make agents" }} />
+                  </button>
+                </span>
+              </div>
+            )}
+
+            <div class="overflow-x-auto rounded-2xl border border-line bg-surface">
+              <table class="w-full min-w-[58rem] border-collapse text-left">
+                <thead class="bg-surface-muted">
+                  <tr class="text-xs font-bold tracking-wide text-ink-subtle uppercase">
+                    <th scope="col" class={`${cell} w-12`}>
+                      {vista !== "convertidos" && (
+                        <input
+                          type="checkbox"
+                          data-todos
+                          aria-label={lang === "en" ? "Select all" : "Seleccionar todos"}
+                          class="size-5 accent-secondary-600"
+                        />
+                      )}
+                    </th>
+                    <th scope="col" class={cell}><T v={{ es: "Persona", en: "Person" }} /></th>
+                    <th scope="col" class={cell}><T v={{ es: "Teléfono", en: "Phone" }} /></th>
+                    <th scope="col" class={cell}><T v={{ es: "Nos conoció por", en: "Heard via" }} /></th>
+                    <th scope="col" class={cell}><T v={{ es: "Marketing", en: "Marketing" }} /></th>
+                    <th scope="col" class={cell}><T v={{ es: "GHL · Correo", en: "GHL · Email" }} /></th>
+                    <th scope="col" class={cell}><T v={{ es: "Registrado", en: "Signed up" }} /></th>
+                    <th scope="col" class={cell}><T v={{ es: "Estado", en: "Status" }} /></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lista.map((s) => {
+                    const cuenta = s.studentId ? cuentas.get(s.studentId) : null;
+                    return (
+                      <tr class="border-t border-line has-[:checked]:bg-secondary-50">
+                        <td class={cell}>
+                          {!s.studentId && (
+                            <input
+                              type="checkbox"
+                              name="ids"
+                              value={s.id}
+                              data-fila
+                              aria-label={(lang === "en" ? "Select " : "Seleccionar a ") + s.name}
+                              class="size-5 accent-secondary-600"
+                            />
+                          )}
+                        </td>
+                        <td class={cell}>
+                          <span class="block font-bold text-ink">{s.name}</span>
+                          <a href={`mailto:${s.email}`} class="block text-ink-muted hover:text-ink-brand">{s.email}</a>
+                        </td>
+                        <td class={cell}>
+                          <a href={`tel:${s.phone.replace(/[^\d+]/g, "")}`} class="font-semibold whitespace-nowrap text-ink hover:text-ink-brand">{s.phone}</a>
+                        </td>
+                        <td class={`${cell} text-ink`}>{etiquetaComoNosConocio(s.source, lang)}</td>
+                        <td class={cell}>
+                          <span class={sello(s.marketing)}>
+                            {s.marketing ? <T v={{ es: "Sí", en: "Yes" }} /> : <T v={{ es: "No", en: "No" }} />}
+                          </span>
+                        </td>
+                        <td class={cell}>
+                          <span class="flex flex-wrap gap-1.5">
+                            <span class={sello(s.sentToGhl)}>GHL {s.sentToGhl ? "✓" : "✗"}</span>
+                            <span class={sello(s.sentEmail)}>@ {s.sentEmail ? "✓" : "✗"}</span>
+                          </span>
+                        </td>
+                        <td class={`${cell} whitespace-nowrap text-ink-muted`}>{fecha(s.createdAt)}</td>
+                        <td class={cell}>
+                          {s.studentId ? (
+                            <a href={`/student/people?q=${encodeURIComponent(s.email)}`} class="inline-flex items-center gap-1.5 rounded-full bg-primary-100 px-2.5 py-1 text-xs font-bold text-primary-800 hover:underline">
+                              {cuenta ? <T v={rolTxt[cuenta.role]} /> : <T v={{ es: "Con cuenta", en: "Has account" }} />}
+                            </a>
+                          ) : (
+                            <span class="inline-flex rounded-full bg-surface-muted px-2.5 py-1 text-xs font-bold text-ink-muted">
+                              <T v={{ es: "Registro", en: "Sign-up" }} />
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )
+      }
+    </form>
+  </div>
+</StudentLayout>
+
+{/* Solo comodidad: contador, "seleccionar todos", confirmación y botones
+    apagados sin selección. Sin JS el formulario funciona igual (el servidor
+    ignora un envío sin nadie seleccionado). */}
+<script>
+  const form = document.getElementById("convertir");
+  if (form) {
+    const filas = [...form.querySelectorAll<HTMLInputElement>("[data-fila]")];
+    const todos = form.querySelector<HTMLInputElement>("[data-todos]");
+    const acciones = [...form.querySelectorAll<HTMLButtonElement>("[data-accion]")];
+    const contador = form.querySelector<HTMLElement>("[data-contador]");
+    const es = document.documentElement.lang !== "en";
+    const texto0 = contador?.innerHTML ?? "";
+    const pintar = () => {
+      const n = filas.filter((f) => f.checked).length;
+      acciones.forEach((b) => (b.disabled = n === 0));
+      if (todos) todos.checked = n > 0 && n === filas.length;
+      if (contador)
+        contador.innerHTML = n
+          ? es
+            ? `${n} ${n === 1 ? "seleccionado" : "seleccionados"}`
+            : `${n} selected`
+          : texto0;
+    };
+    filas.forEach((f) => f.addEventListener("change", pintar));
+    todos?.addEventListener("change", () => {
+      filas.forEach((f) => (f.checked = todos.checked));
+      pintar();
+    });
+    pintar();
+    form.addEventListener("submit", (e) => {
+      const btn = (e as SubmitEvent).submitter as HTMLButtonElement | null;
+      const n = filas.filter((f) => f.checked).length;
+      const rol = btn?.value === "agent" ? (es ? "agentes" : "agents") : es ? "alumnos" : "students";
+      const msg = es
+        ? `¿Crear cuenta como ${rol} a ${n} ${n === 1 ? "persona" : "personas"} y mandarles su acceso?`
+        : `Create ${rol} accounts for ${n} ${n === 1 ? "person" : "people"} and send their access?`;
+      if (!confirm(msg)) e.preventDefault();
+    });
+  }
+</script>
