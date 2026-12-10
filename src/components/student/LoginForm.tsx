@@ -208,6 +208,9 @@ export function LoginForm({
             {t(c.cambiar)}
           </button>
         </p>
+        <p className="ap-aba mt-2 text-sm text-ink-subtle" style={{ "--d": 140 } as React.CSSProperties}>
+          {t(c.aviso)}
+        </p>
 
         {/* ⚠️ `min-w-0` EN EL FIELDSET NO ES DECORATIVO. Un <fieldset> trae de
             fábrica `min-inline-size: min-content`, así que no encoge por debajo
@@ -264,6 +267,9 @@ export function LoginForm({
             {t(c.reenviar)}
           </button>
           {reenviado && <span className="ml-2 text-ink-muted">{t(c.reenviado)}</span>}
+        </p>
+        <p className="ap-aba mt-2 text-sm text-ink-subtle" style={{ "--d": 340 } as React.CSSProperties}>
+          {t(c.registroReciente)}
         </p>
       </div>
     );

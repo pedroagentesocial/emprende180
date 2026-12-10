@@ -234,6 +234,20 @@ export const studentCopy = {
     noLlego: { es: "¿No te llegó?", en: "Didn't get it?" },
     reenviar: { es: "Mandar otro", en: "Send a new one" },
     reenviado: { es: "Mandado. Mira tu correo otra vez.", en: "Sent. Check your email again." },
+    /* ⚠️ "SI ESTE CORREO TIENE CUENTA" Y NO "TE LLEGARÁ". Al correo sin cuenta
+       no se le manda nada (decirlo revelaría qué correos están dados de alta),
+       pero la pantalla anunciaba el código igual y la persona se quedaba
+       esperando. Pedido por Pedro el 10-12-2026: avisar sin revelar. */
+    aviso: {
+      es: "Si este correo tiene cuenta en Emprende180, te llegará en un minuto. Revisa también spam y Promociones.",
+      en: "If this email has an Entrepreneur180 account, the code will arrive within a minute. Check spam and Promotions too.",
+    },
+    /* Quien se registró en /register todavía no tiene cuenta: la crea el
+       equipo desde el panel de Registros. */
+    registroReciente: {
+      es: "¿Te registraste hace poco? Tu cuenta se activa cuando el equipo te da de alta.",
+      en: "Signed up recently? Your account is activated once the team sets you up.",
+    },
     entrando: { es: "Entrando…", en: "Signing in…" },
     /* ⚠️ UN SOLO MENSAJE PARA TODOS LOS FALLOS: código mal, caducado, intentos
        agotados o cuenta que no existe. Distinguirlos diría "ese correo sí está
