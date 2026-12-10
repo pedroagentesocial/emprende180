@@ -239,4 +239,26 @@ const NOMBRE = { es: "Emprende180", en: "Entrepreneur180" } as const;
       color: oklch(1 0 0 / 0.7);
     }
   }
+
+  /* Tablet horizontal (1024–1279): las dos columnas no caben a lo ancho, el
+     formulario queda angosto, sus textos se parten en muchos renglones y la
+     página no cabe a lo alto. Aquí el formulario toma más ancho que el texto,
+     así queda más bajo, y el logo crece un poco. */
+  @media (min-width: 64rem) and (max-width: 79.999rem) {
+    .registro {
+      /* Las columnas de las orillas quedan en 0: aquí no sobra ancho. */
+      grid-template-columns: 0 minmax(0, 20rem) minmax(0, 1fr) 0;
+      column-gap: 1.5rem;
+      padding-inline: 2rem;
+    }
+    .intro {
+      padding-right: 1.5rem;
+    }
+    .logo img {
+      height: 2.75rem;
+    }
+    .titulo {
+      font-size: 2.375rem;
+    }
+  }
 </style>
