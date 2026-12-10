@@ -534,6 +534,30 @@ const cell = "px-4 py-3 text-sm";
                           </form>
                         )}
 
+                      {/* Hacer admin / quitar admin. Mismo POST de cambio de
+                          rol que el botón de arriba; el servidor vuelve a mirar
+                          `assignableRoles` y `canChangeRole`, así que solo un
+                          admin puede, nunca sobre sí mismo ni sobre un admin
+                          de ADMIN_EMAILS. Pide confirmación: ver `data-confirmar`. */}
+                      {canChangeRole(me, s, isAdminByConfig(s.email)) && (
+                        <form
+                          method="POST"
+                          data-confirmar-es={studentCopy.admin[s.role === "admin" ? "confirmRemoveAdmin" : "confirmMakeAdmin"].es.replace("{email}", s.email)}
+                          data-confirmar-en={studentCopy.admin[s.role === "admin" ? "confirmRemoveAdmin" : "confirmMakeAdmin"].en.replace("{email}", s.email)}
+                        >
+                          <input type="hidden" name="action" value="role" />
+                          <input type="hidden" name="id" value={s.id} />
+                          <input type="hidden" name="role" value={s.role === "admin" ? "agent" : "admin"} />
+                          <button
+                            type="submit"
+                            class="inline-flex min-h-11 items-center rounded-full border border-line-strong px-3.5 text-xs font-bold text-ink-muted transition-colors hover:border-secondary-400 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                          >
+                            <Icono nombre="escudo" class="mr-1.5 size-3.5" grosor={2} />
+                            <T v={s.role === "admin" ? studentCopy.admin.removeAdmin : studentCopy.admin.makeAdmin} />
+                          </button>
+                        </form>
+                      )}
+
                       {canDeactivate(me) && s.id !== me.id && (
                         <form method="POST">
                           <input type="hidden" name="action" value="active" />
@@ -596,5 +620,15 @@ const cell = "px-4 py-3 text-sm";
       /* Sin permiso de portapapeles: se selecciona para que baste con Ctrl+C. */
       field.select();
     }
+  });
+
+  /* Confirmación de "Hacer admin" / "Quitar admin". El idioma sale de <html
+     lang>, que el selector ES/EN cambia sin recargar. */
+  document.addEventListener("submit", (e) => {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement) || !form.dataset.confirmarEs) return;
+    const en = document.documentElement.lang.startsWith("en");
+    const texto = en ? form.dataset.confirmarEn : form.dataset.confirmarEs;
+    if (texto && !window.confirm(texto)) e.preventDefault();
   });
 </script>

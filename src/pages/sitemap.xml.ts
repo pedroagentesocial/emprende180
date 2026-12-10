@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import { articulosPublicados } from "@lib/blog";
 import { documentosPorSlug } from "@config/legal.config";
 import { IDIOMAS } from "@i18n/idioma";
+import { urlAgenda } from "@config/agenda.config";
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -54,6 +55,8 @@ export const GET: APIRoute = async () => {
     { ruta: "/about", prioridad: "0.8", frecuencia: "monthly" },
     { ruta: "/programs", prioridad: "0.8", frecuencia: "monthly" },
     { ruta: "/resources", prioridad: "0.7", frecuencia: "weekly" },
+    /* Solo con calendario conectado: sin él, /agenda es noindex. */
+    ...(urlAgenda() ? [{ ruta: "/agenda", prioridad: "0.6", frecuencia: "monthly" } as Entrada] : []),
 
     /* El blog solo entra si tiene algo. Con cero artículos `/blog` contesta
        404, y anunciar en el mapa una dirección que devuelve 404 es la forma más

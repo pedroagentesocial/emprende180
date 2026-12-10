@@ -1,0 +1,97 @@
+---
+/**
+ * /agenda — el calendario de GHL para agendar una cita.
+ *
+ * Ver `@config/agenda.config` para el porqué de GHL y de la variable. Aquí
+ * solo se pinta: el hero de las páginas interiores, y debajo el calendario en
+ * una tarjeta, o el correo y la dirección si todavía no hay calendario.
+ *
+ * ⚠️ `form_embed.js` ES EL SCRIPT OFICIAL DE GHL y lo que hace es ajustar el
+ * alto del iframe a lo que mide el calendario por dentro. Sin él, el iframe
+ * se queda con el alto de partida y el calendario sale con barra de scroll
+ * propia o cortado. Solo se carga si hay calendario.
+ */
+import BaseLayout from "@layouts/BaseLayout.astro";
+import Header from "@components/layout/Header.astro";
+import Footer from "@components/layout/Footer.astro";
+import T from "@components/i18n/T.astro";
+import Section from "@components/ui/Section.astro";
+import HeroPagina from "@components/hero/HeroPagina.astro";
+import { contacto, copy, sitio } from "@config/curso.config";
+import { agenda, urlAgenda } from "@config/agenda.config";
+import { construirTxt, resolverIdiomaServidor } from "@i18n/idioma";
+
+export const prerender = false;
+
+const lang = resolverIdiomaServidor(Astro.url, Astro.request.headers.get("accept-language"));
+const url = urlAgenda();
+
+const tituloPagina = construirTxt((l) => `${agenda.paginaTitulo[l]} · ${sitio.nombre[l]}`);
+---
+
+<BaseLayout titulo={tituloPagina} descripcion={agenda.descripcion} miga={agenda.paginaTitulo} noindex={!url}>
+  <Header />
+
+  <main id="contenido">
+    <HeroPagina
+      id="agenda-hero"
+      aria={agenda.aria}
+      kicker={agenda.kicker}
+      titulo={agenda.titulo}
+      remate={agenda.remate}
+      texto={agenda.texto}
+    />
+
+    <Section id="agenda-calendario" tono="muted" ritmo="compacto" ariaLabel={agenda.calendarioTitulo}>
+      {
+        url ? (
+          <div class="mx-auto max-w-4xl overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
+            <iframe
+              src={url}
+              id="agenda-ghl"
+              title={agenda.calendarioTitulo[lang]}
+              data-title-es={agenda.calendarioTitulo.es}
+              data-title-en={agenda.calendarioTitulo.en}
+              loading="lazy"
+              scrolling="no"
+              class="block min-h-[44rem] w-full border-0"
+            />
+          </div>
+        ) : (
+          <div class="mx-auto max-w-2xl rounded-xl border border-line bg-surface p-8 text-center shadow-sm sm:p-10">
+            <h2 class="text-2xl font-extrabold text-ink">
+              <T v={agenda.sinCalendario.titulo} />
+            </h2>
+            <p class="mt-3 text-ink-muted">
+              <T v={agenda.sinCalendario.texto} />
+            </p>
+            <a
+              href={`mailto:${contacto.email}`}
+              data-track="agenda-correo"
+              class="mt-6 inline-flex min-h-11 items-center text-lg font-bold text-secondary-700 underline underline-offset-4 hover:text-secondary-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            >
+              {contacto.email}
+            </a>
+            <address class="mt-6 text-sm not-italic leading-relaxed text-ink-muted">
+              {contacto.direccion.calle}<br />
+              {contacto.direccion.ciudad}<br />
+              <T v={contacto.direccion.pais} />
+            </address>
+            <a
+              href={contacto.mapaUrl}
+              target="_blank"
+              rel="noopener"
+              class="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-secondary-700 underline underline-offset-2"
+            >
+              <T v={copy.ui.comoLlegar} />
+            </a>
+          </div>
+        )
+      }
+    </Section>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+{url && <script is:inline src="https://link.msgsndr.com/js/form_embed.js" defer></script>}

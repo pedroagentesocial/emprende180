@@ -7,6 +7,7 @@ import { interpolar } from "@i18n/formato";
 import { privacidad, terminos } from "@config/legal.config";
 import CookiePreferences from "@components/legal/CookiePreferences";
 import BotonRed from "@components/ui/BotonRed.astro";
+import { agenda, urlAgenda } from "@config/agenda.config";
 import MarcaAgua from "@components/ui/MarcaAgua.astro";
 import { getCollection } from "astro:content";
 import { articulosPublicados, blogCopy } from "@lib/blog";
@@ -103,6 +104,8 @@ const enlacesPagina = [
 
 const columnaUno = enlacesPagina.slice(0, 3);
 const columnaDos = enlacesPagina.slice(3, 6);
+/* El enlace a /agenda solo sale si hay calendario conectado: ver agenda.config. */
+const hayAgenda = urlAgenda() !== null;
 ---
 
 {/* El pie reservaba 6,5rem por debajo para que la barra flotante, que era
@@ -124,6 +127,31 @@ const columnaDos = enlacesPagina.slice(3, 6);
           el logo de su red no necesitan que nadie los presente. */}
       <div>
         <BotonRed tono="oscuro" etiquetaPendiente={copy.ui.proximamente[lang]} />
+        {/* ⚠️ EL QR DEL LINKTREE, DESDE EL 10-12-2026 (pedido de Pedro). Es el
+            de Canva (canvaqr.com/RGX5DMR_nh → linktr.ee/Emprende180), negro
+            sobre blanco: por eso va en tarjeta blanca, porque sobre navy un QR
+            invertido muchos lectores no lo leen. Es también un enlace: en el
+            teléfono nadie puede escanear su propia pantalla. */}
+        <a
+          href="https://linktr.ee/Emprende180"
+          target="_blank"
+          rel="noopener"
+          data-track="pie-qr"
+          class="mt-5 inline-flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-inverse"
+        >
+          <img
+            src="/imagenes/qr/qr-linktree-emprende180.webp"
+            alt=""
+            width={448}
+            height={448}
+            loading="lazy"
+            decoding="async"
+            class="size-24 rounded-lg bg-white p-1"
+          />
+          <span class="max-w-[9rem] text-sm leading-snug text-secondary-200/90">
+            <T v={{ es: "Escanéalo: todos nuestros enlaces", en: "Scan it: all our links" }} />
+          </span>
+        </a>
       </div>
 
       <!-- ── La página ─────────────────────────────────────────────────────── -->
@@ -237,6 +265,15 @@ const columnaDos = enlacesPagina.slice(3, 6);
         >
           <T v={copy.ui.comoLlegar} />
         </a>
+        {hayAgenda && (
+          <a
+            href="/agenda"
+            data-track="pie-agenda"
+            class="mt-3 flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-inverse underline underline-offset-4 transition-colors hover:text-secondary-200"
+          >
+            <T v={agenda.enlacePie} />
+          </a>
+        )}
         <a
           href={`mailto:${contacto.email}`}
           class="mt-3 block text-sm text-secondary-200/90 transition-colors hover:text-ink-inverse"
