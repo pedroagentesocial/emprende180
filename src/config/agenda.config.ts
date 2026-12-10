@@ -6,18 +6,25 @@
  * es donde viven los contactos, y su calendario trae recordatorios, sincroniza
  * con Google/Outlook y crea el contacto solo.
  *
- * ⚠️ EL ENLACE NO SE ESCRIBE AQUÍ: va en `PUBLIC_GHL_AGENDA_URL` (Vercel). Sin
- * él, /agenda enseña el correo y la dirección, y el pie no la anuncia: un botón
- * de "agenda" que lleva a una página sin calendario es peor que no tenerlo.
+ * EL ENLACE: el calendario "Emprende180 · Agenda una llamada" de la subcuenta
+ * Emprende180 Headquarters (llamada telefónica de 15 min con Andres Gomez,
+ * lun-sáb 9:00-17:00 hora de Utah). Es público, por eso vive aquí.
+ * `PUBLIC_GHL_AGENDA_URL` en Vercel, si existe, lo reemplaza sin tocar código.
+ * Sin ningún enlace válido, /agenda enseña el correo y la dirección, y el pie
+ * no la anuncia.
  */
 import type { Txt } from "@i18n/idioma";
+
+/** Creado en GHL el 10-12-2026. */
+export const AGENDA_GHL_POR_DEFECTO =
+  "https://api.emprende180.com/widget/booking/v0yyjsjqiiZ6rxeR9dQk";
 
 /**
  * El enlace del calendario, o `null` si no hay o no es https.
  * Solo se acepta https: va dentro de un iframe en nuestra página.
  */
 export function urlAgenda(): string | null {
-  const crudo = String(import.meta.env.PUBLIC_GHL_AGENDA_URL ?? "").trim();
+  const crudo = String(import.meta.env.PUBLIC_GHL_AGENDA_URL || AGENDA_GHL_POR_DEFECTO).trim();
   if (!crudo) return null;
   try {
     const u = new URL(crudo);

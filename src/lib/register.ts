@@ -3,6 +3,7 @@ import { etiquetaComoNosConocio } from "@config/register.config";
 import { correoMarca, type CorreoMarca } from "@lib/correo";
 import type { Signup } from "@lib/data";
 import type { Idioma } from "@i18n/idioma";
+import { ghlApiConfigurada, guardarContactoGhl } from "@lib/ghlApi";
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -29,7 +30,7 @@ import type { Idioma } from "@i18n/idioma";
 const webhookRegistro = (): string | null =>
   import.meta.env.GHL_REGISTRO_WEBHOOK_URL || import.meta.env.GHL_WEBHOOK_URL || null;
 
-export const ghlRegistroConectado = (): boolean => !!webhookRegistro();
+export const ghlRegistroConectado = (): boolean => ghlApiConfigurada() || !!webhookRegistro();
 
 /** El cuerpo que recibe GHL. */
 export function payloadGhl(s: Signup) {
@@ -63,6 +64,33 @@ export function payloadGhl(s: Signup) {
 
 /** Devuelve `true` solo si GHL aceptó el contacto. Nunca lanza. */
 export async function enviarRegistroAGhl(s: Signup): Promise<boolean> {
+  /* Con token de GHL va por la API (no cobra por registro): ver `ghlApi.ts`.
+     El rastro del consentimiento queda como nota en la ficha. */
+  if (ghlApiConfigurada()) {
+    const p = payloadGhl(s);
+    return guardarContactoGhl(
+      {
+        email: p.email,
+        name: p.name,
+        phone: p.phone,
+        source: p.source,
+        tags: p.tags,
+        nota: [
+          "Registro web (emprende180.com/register)",
+          `Cómo nos conoció: ${p.como_nos_conocio}`,
+          `Idioma: ${p.idioma}`,
+          `Acepta marketing (correos, llamadas y SMS): ${p.acepta_marketing ? "sí" : "no"}`,
+          `Acepta privacidad y términos: ${p.acepta_privacidad_terminos ? "sí" : "no"}`,
+          `Fecha del consentimiento: ${p.consentimiento_fecha}`,
+          p.ip_consentimiento ? `IP: ${p.ip_consentimiento}` : "",
+          `Id en el portal: ${p.portal_id}`,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      },
+      "registro",
+    );
+  }
   const url = webhookRegistro();
   if (!url) return false;
   try {
