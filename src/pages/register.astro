@@ -109,9 +109,17 @@ const NOMBRE = { es: "Emprende180", en: "Entrepreneur180" } as const;
     display: inline-flex;
     border-radius: 0.5rem;
   }
+  /* En celular y tablet, más grande: a 2.25rem el lema bajo "EMPRENDE180"
+     no se leía. En escritorio se queda en 2.25rem para que la página siga
+     cabiendo completa en la pantalla. */
   .logo img {
-    height: 2.25rem;
+    height: 3rem;
     width: auto;
+  }
+  @media (min-width: 64rem) {
+    .logo img {
+      height: 2.25rem;
+    }
   }
   .logo:focus-visible {
     outline: 2px solid #fff;
