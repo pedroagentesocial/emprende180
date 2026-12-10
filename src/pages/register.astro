@@ -31,7 +31,7 @@ const LOGOS_BLANCO = { es: sitio.logoHorizontalBlanco, en: sitio.logoHorizontalB
 const NOMBRE = { es: "Emprende180", en: "Entrepreneur180" } as const;
 ---
 
-<BaseLayout titulo={registro.titulo} descripcion={registro.subtitulo} noindex>
+<BaseLayout titulo={registro.titulo} descripcion={registro.subtitulo} noindex sinFlotantes>
   <div class="registro">
     <header class="cabecera">
       <div class="fondo" aria-hidden="true"></div>
@@ -160,5 +160,32 @@ const NOMBRE = { es: "Emprende180", en: "Entrepreneur180" } as const;
     text-align: center;
     font-size: 0.8125rem;
     color: var(--color-ink-subtle);
+  }
+
+  /* En tablet y escritorio todo se veía chico: una columna de 34rem en una
+     pantalla de 1440px. Se acerca la página entera con `zoom` (letra, campos,
+     casillas y botón crecen juntos y en proporción) y no pieza por pieza. Va
+     en cada bloque y no en `.registro`, porque ahí también agrandaría su
+     `min-height: 100dvh` y saldría un scroll que no hace falta. */
+  @media (min-width: 48rem) {
+    .barra,
+    .intro,
+    .cuerpo {
+      zoom: 1.12;
+    }
+  }
+  @media (min-width: 64rem) {
+    .barra,
+    .intro,
+    .cuerpo {
+      zoom: 1.25;
+    }
+  }
+  @media (min-width: 100rem) {
+    .barra,
+    .intro,
+    .cuerpo {
+      zoom: 1.4;
+    }
   }
 </style>
