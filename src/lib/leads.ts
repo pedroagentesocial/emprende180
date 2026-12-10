@@ -1,4 +1,5 @@
 import type { Lead } from "./schema";
+import { ghlApiConfigurada, guardarContactoGhl } from "@lib/ghlApi";
 
 /**
  * Persistencia de leads y punto de enganche del autoresponder.
@@ -153,7 +154,7 @@ export async function suscribirASecuencia(lead: LeadGuardado): Promise<void> {
 /** Devuelve true solo si GoHighLevel aceptó el lead. */
 export async function enviarAWebhook(lead: LeadGuardado): Promise<boolean> {
   const url = import.meta.env.GHL_WEBHOOK_URL;
-  if (!url) return false;
+  if (!url && !ghlApiConfigurada()) return false;
 
   /* El nombre llega en un solo campo, y GHL espera nombre y apellido por
      separado. Se parte por el primer espacio: quien escribe "María" se queda
@@ -211,6 +212,18 @@ export async function enviarAWebhook(lead: LeadGuardado): Promise<boolean> {
        lo ve sin salir del CRM. */
     recomendado_por: lead.recomendadoPor || undefined,
   };
+
+  /* Con token de GHL va por la API (no cobra por registro): ver `ghlApi.ts`.
+     Los campos propios viajan como nota en la ficha. */
+  if (ghlApiConfigurada()) {
+    const { first_name: _f, last_name: _l, name, email, phone, source, tags, ...resto } = cuerpo;
+    const nota = Object.entries(resto)
+      .filter(([, v]) => v !== undefined && v !== "")
+      .map(([k, v]) => `${k}: ${v}`)
+      .join("\n");
+    return guardarContactoGhl({ email, name, phone, source, tags, nota: `Formulario de emprende180.com\n${nota}` }, "leads");
+  }
+  if (!url) return false;
 
   try {
     const respuesta = await fetch(url, {

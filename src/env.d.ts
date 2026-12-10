@@ -59,6 +59,16 @@ interface ImportMetaEnv {
    * Server-only. Optional "Inbound Webhook" for the /register sign-ups. Empty:
    * they go through `GHL_WEBHOOK_URL`, tagged `registro`.
    */
+  /**
+   * Server-only. GHL by API instead of Inbound Webhooks (those are a premium,
+   * per-execution trigger). A Private Integration token of the sub-account with
+   * contacts permissions, and the sub-account (location) id. With both set,
+   * sign-ups, landing leads and portal events go through `src/lib/ghlApi.ts`.
+   */
+  readonly GHL_API_TOKEN?: string;
+  readonly GHL_LOCATION_ID?: string;
+  /** Tests only: points the GHL API at a mock. */
+  readonly GHL_API_BASE?: string;
   readonly GHL_REGISTRO_WEBHOOK_URL: string;
   readonly TURNSTILE_SITE_KEY: string;
   readonly TURNSTILE_SECRET_KEY: string;

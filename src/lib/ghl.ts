@@ -1,4 +1,5 @@
 import type { Student } from "@lib/data";
+import { ghlApiConfigurada, guardarContactoGhl } from "@lib/ghlApi";
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -63,7 +64,7 @@ export type EventoGhl = "alta" | "activacion" | "baja" | "reactivacion";
 const webhook = (): string | null => import.meta.env.GHL_ALUMNOS_WEBHOOK_URL || null;
 
 /** `true` cuando el enlace con GHL está configurado. Lo usa la pantalla de ajustes. */
-export const ghlConectado = (): boolean => !!webhook();
+export const ghlConectado = (): boolean => ghlApiConfigurada() || !!webhook();
 
 interface Payload {
   event: EventoGhl;
@@ -100,6 +101,38 @@ export async function avisarAGhl(
   alumno: Student,
   agente?: Student | null,
 ): Promise<boolean> {
+  /* Con token de GHL va por la API (no cobra por aviso): ver `ghlApi.ts`.
+     El estado se lleva con etiquetas: `portal-activo` / `portal-baja` se
+     excluyen, `rol:<rol>` dice qué es y `portal-entro` que ya entró alguna vez. */
+  if (ghlApiConfigurada()) {
+    const activo = evento !== "baja";
+    const responsable = agente ?? null;
+    return guardarContactoGhl(
+      {
+        email: alumno.email,
+        name: alumno.name,
+        source: "emprende180.com · portal",
+        tags: [
+          "emprende180",
+          "portal",
+          activo ? "portal-activo" : "portal-baja",
+          `rol:${alumno.role}`,
+          ...(evento === "activacion" ? ["portal-entro"] : []),
+        ],
+        quitarTags: [activo ? "portal-baja" : "portal-activo"],
+        nota: [
+          `Portal Emprende180: ${evento} (${new Date().toISOString()})`,
+          `Rol: ${alumno.role}`,
+          `Id en el portal: ${alumno.id}`,
+          responsable ? `Dado de alta por: ${responsable.name ?? ""} <${responsable.email}>` : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      },
+      "ghl",
+    );
+  }
+
   const url = webhook();
   if (!url) return false;
 
