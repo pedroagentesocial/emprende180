@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { correoMarca } from "@lib/correo";
 import { plantillasCorreo } from "@lib/correoPlantillas";
-import { plantillaRegistro } from "@lib/register";
+import { plantillaRegistro, avisoRegistro } from "@lib/register";
 import type { Idioma } from "@i18n/idioma";
 
 export const prerender = false;
@@ -17,6 +17,23 @@ export const GET: APIRoute = ({ url }) => {
   if (!import.meta.env.DEV) return new Response(null, { status: 404 });
 
   const tipo = url.searchParams.get("tipo") ?? "informes";
+  /* ?tipo=aviso — el aviso interno de un registro, con datos de mentira. */
+  if (tipo === "aviso") {
+    const aviso = avisoRegistro({
+      id: "demo",
+      name: "Ana María López",
+      email: "ana@example.com",
+      phone: "(555) 555-0101",
+      source: "instagram",
+      marketing: true,
+      legal: true,
+      language: "es",
+      createdAt: new Date(),
+    } as unknown as Parameters<typeof avisoRegistro>[0]);
+    return new Response(url.searchParams.get("formato") === "text" ? aviso.text : aviso.html, {
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    });
+  }
   const lang: Idioma = url.searchParams.get("lang") === "en" ? "en" : "es";
   const formato = url.searchParams.get("formato") ?? "html";
   const grupo =

@@ -1,6 +1,6 @@
-import { contacto, sitio } from "@config/curso.config";
+import { contacto, sitio, copy } from "@config/curso.config";
 import { etiquetaComoNosConocio } from "@config/register.config";
-import { correoMarca, type CorreoMarca } from "@lib/correo";
+import { correoMarca, escapar, COLOR, FUENTE, type CorreoMarca } from "@lib/correo";
 import type { Signup } from "@lib/data";
 import type { Idioma } from "@i18n/idioma";
 import { ghlApiConfigurada, guardarContactoGhl } from "@lib/ghlApi";
@@ -114,36 +114,156 @@ export async function enviarRegistroAGhl(s: Signup): Promise<boolean> {
 
 // ─── 2 · El correo a la persona ──────────────────────────────────────────────
 
+/* Las tres primeras cifras de "El programa" de la portada, para no inventar
+   otras: 90 días de plan, 2 horas al día, 6 fases de crecimiento. */
+const datosPrograma = (l: Idioma) =>
+  copy.identidad.datos.slice(0, 3).map((d) => ({ valor: d.valor[l], etiqueta: d.etiqueta[l] }));
+
 export const plantillaRegistro: Record<Idioma, (nombre: string) => CorreoMarca> = {
   es: (n) => ({
     lang: "es",
     asunto: `${n}, tu registro en Emprende180 está confirmado`,
     preheader: "Gracias por registrarte. Te contactamos muy pronto.",
     saludo: `Hola, ${n}:`,
+    encabezado: {
+      kicker: "Registro confirmado",
+      titulo: `¡Listo, ${n}!`,
+      remate: sitio.claim.es,
+    },
     parrafos: [
       "Gracias por registrarte. Ya tenemos tus datos y alguien del equipo te va a contactar en persona para contarte cómo se entra en la comunidad de Embajadores de Emprende180.",
-      "Emprende180 es un programa de 90 días para construir un negocio propio con método, constancia y acompañamiento real. Solo 2 horas al día. Sin inversión inicial.",
-      "Si quieres adelantarte, responde a este correo y cuéntanos qué te gustaría saber.",
+      "Emprende180 es un programa para construir un negocio propio con método, constancia y acompañamiento real, sin inversión inicial.",
     ],
+    datos: datosPrograma("es"),
     cta: { texto: "Ver cómo funciona", url: `${sitio.url}/programs` },
     porQue:
-      "Recibes este correo porque te registraste en emprende180.com. Si no fuiste tú, ignóralo: no te volveremos a escribir.",
+      "Si quieres adelantarte, responde a este correo y cuéntanos qué te gustaría saber. Recibes este correo porque te registraste en emprende180.com. Si no fuiste tú, ignóralo: no te volveremos a escribir.",
   }),
   en: (n) => ({
     lang: "en",
     asunto: `${n}, your Entrepreneur180 registration is confirmed`,
     preheader: "Thanks for signing up. We'll be in touch very soon.",
     saludo: `Hi ${n},`,
+    encabezado: {
+      kicker: "Registration confirmed",
+      titulo: `You're in, ${n}!`,
+      remate: sitio.claim.en,
+    },
     parrafos: [
       "Thanks for signing up. We have your details, and someone from the team will reach out personally to explain how to join the Entrepreneur180 Ambassador community.",
-      "Entrepreneur180 is a 90-day program to build a business of your own, with method, consistency and real support. Just 2 hours a day. No upfront investment.",
-      "If you'd like to get ahead, reply to this email and tell us what you'd like to know.",
+      "Entrepreneur180 is a program to build a business of your own, with method, consistency and real support, with no upfront investment.",
     ],
+    datos: datosPrograma("en"),
     cta: { texto: "See how it works", url: `${sitio.url}/programs` },
     porQue:
-      "You are receiving this email because you signed up on emprende180.com. If that was not you, ignore it: we will not write again.",
+      "If you'd like to get ahead, reply to this email and tell us what you'd like to know. You are receiving this email because you signed up on emprende180.com. If that was not you, ignore it: we will not write again.",
   }),
 };
+
+// ─── 3 · El aviso al equipo ──────────────────────────────────────────────────
+
+/**
+ * El aviso interno, en HTML desde el 11-12-2026 (Pedro: "el diseño es
+ * horrible"). Antes era texto plano con columnas alineadas a espacios, que en
+ * Gmail se desalinean. Encabezado navy con el nombre, una tabla con los datos
+ * y dos botones: llamar y abrir Registros. Siempre en español: lo lee el
+ * equipo, no la persona.
+ */
+export function avisoRegistro(s: Signup): { asunto: string; html: string; text: string } {
+  const fecha = s.createdAt.toLocaleString("es-MX", {
+    timeZone: "America/Denver",
+    dateStyle: "long",
+    timeStyle: "short",
+  });
+  const tel = s.phone.replace(/[^\d+]/g, "");
+  const panel = `${sitio.url}/student/leads`;
+  const como = etiquetaComoNosConocio(s.source);
+  const idioma = s.language === "en" ? "Inglés" : "Español";
+  const logoBlanco = sitio.logoHorizontalBlanco;
+
+  const pastilla = (si: boolean) =>
+    `<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;${
+      si ? `background:#E3F6F3;color:${COLOR.tealOscuro};` : `background:${COLOR.fondo};color:${COLOR.tintaSuave};`
+    }">${si ? "Sí aceptó" : "No aceptó"}</span>`;
+
+  const filas: [string, string][] = [
+    ["Correo", `<a href="mailto:${escapar(s.email)}" style="color:${COLOR.tealOscuro};text-decoration:none;font-weight:700;">${escapar(s.email)}</a>`],
+    ["Teléfono", `<a href="tel:${escapar(tel)}" style="color:${COLOR.tealOscuro};text-decoration:none;font-weight:700;">${escapar(s.phone)}</a>`],
+    ["Cómo nos conoció", escapar(como)],
+    ["Marketing", pastilla(s.marketing)],
+    ["Idioma", idioma],
+  ];
+  const filasHtml = filas
+    .map(
+      ([k, v], i) => `<tr>
+        <td width="38%" style="padding:14px 0;${i ? `border-top:1px solid ${COLOR.linea};` : ""}font-family:${FUENTE};font-size:13px;line-height:18px;color:${COLOR.tintaSuave};">${k}</td>
+        <td style="padding:14px 0;${i ? `border-top:1px solid ${COLOR.linea};` : ""}font-family:${FUENTE};font-size:15px;line-height:20px;color:${COLOR.tinta};">${v}</td>
+      </tr>`,
+    )
+    .join("\n      ");
+
+  const boton = (texto: string, url: string, lleno: boolean) => `<td align="center" bgcolor="${lleno ? COLOR.tealOscuro : COLOR.blanco}" style="border-radius:999px;${lleno ? "" : `border:2px solid ${COLOR.navy};`}">
+          <a href="${escapar(url)}" target="_blank" style="display:inline-block;padding:${lleno ? "14px 28px" : "12px 26px"};font-family:${FUENTE};font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:${lleno ? COLOR.blanco : COLOR.navy};text-decoration:none;border-radius:999px;">${texto}</a>
+        </td>`;
+
+  const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuevo registro</title>
+</head>
+<body style="margin:0;padding:0;background:${COLOR.fondo};">
+<div style="display:none;max-height:0;overflow:hidden;font-size:1px;line-height:1px;color:${COLOR.fondo};">${escapar(`${s.name} · ${s.phone} · ${como}`)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLOR.fondo}" style="background:${COLOR.fondo};">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
+        <tr>
+          <td bgcolor="${COLOR.navyProfundo}" style="background:${COLOR.navyProfundo};border-radius:16px 16px 0 0;padding:30px 36px;">
+            <img src="${sitio.url}${logoBlanco.src}" width="140" alt="Emprende180" style="display:block;width:140px;height:auto;border:0;">
+            <p style="margin:26px 0 0;font-family:${FUENTE};font-size:12px;line-height:16px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${COLOR.teal};">Nuevo registro</p>
+            <p style="margin:8px 0 0;font-family:${FUENTE};font-size:26px;line-height:32px;font-weight:800;color:${COLOR.blanco};">${escapar(s.name)}</p>
+            <p style="margin:6px 0 0;font-family:${FUENTE};font-size:13px;line-height:19px;color:${COLOR.tintaPie};">${escapar(fecha)} (hora de Utah)</p>
+          </td>
+        </tr>
+        <tr>
+          <td bgcolor="${COLOR.blanco}" style="background:${COLOR.blanco};border:1px solid ${COLOR.linea};border-top:0;border-radius:0 0 16px 16px;padding:14px 36px 32px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      ${filasHtml}
+            </table>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;">
+              <tr>
+                ${boton("Llamar", `tel:${tel}`, true)}
+                <td width="12" style="font-size:0;line-height:0;">&nbsp;</td>
+                ${boton("Ver en Registros", panel, false)}
+              </tr>
+            </table>
+            <p style="margin:22px 0 0;font-family:${FUENTE};font-size:12px;line-height:18px;color:${COLOR.tintaSuave};">Si respondes a este correo, le escribes directo a ${escapar(s.name.split(/\s+/)[0] || s.name)}. Desde Registros lo conviertes en alumno o agente.</p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>`;
+
+  const text = [
+    `Nuevo registro: ${s.name}`,
+    fecha + " (hora de Utah)",
+    ``,
+    `Correo: ${s.email}`,
+    `Teléfono: ${s.phone}`,
+    `Cómo nos conoció: ${como}`,
+    `Marketing: ${s.marketing ? "Sí aceptó" : "No aceptó"}`,
+    `Idioma: ${idioma}`,
+    ``,
+    `Ver y convertir en alumno o agente: ${panel}`,
+  ].join("\n");
+
+  return { asunto: `Nuevo registro: ${s.name} · ${s.phone}`, html, text };
+}
 
 /**
  * Manda la confirmación y el aviso interno. Devuelve si salió la confirmación.
@@ -173,6 +293,7 @@ export async function enviarCorreosRegistro(s: Signup, repetido: boolean): Promi
 
   const plantilla = plantillaRegistro[s.language](s.name.split(/\s+/)[0] || s.name);
   const correo = correoMarca(plantilla);
+  const aviso = avisoRegistro(s);
 
   const [confirmacion] = await Promise.allSettled([
     enviar({
@@ -188,18 +309,9 @@ export async function enviarCorreosRegistro(s: Signup, repetido: boolean): Promi
           from: remitente("es"),
           to: [to],
           reply_to: s.email,
-          subject: `Nuevo registro — ${s.name} · ${s.phone}`,
-          text: [
-            `Nombre:          ${s.name}`,
-            `Email:           ${s.email}`,
-            `Tel:             ${s.phone}`,
-            `Cómo nos conoció: ${etiquetaComoNosConocio(s.source)}`,
-            `Marketing:       ${s.marketing ? "SÍ aceptó" : "NO aceptó"}`,
-            `Idioma:          ${s.language}`,
-            `Fecha:           ${s.createdAt.toISOString()}`,
-            ``,
-            `Ver y convertir en alumno o agente: ${sitio.url}/student/leads`,
-          ].join("\n"),
+          subject: aviso.asunto,
+          html: aviso.html,
+          text: aviso.text,
         })
       : Promise.resolve(null),
   ]);

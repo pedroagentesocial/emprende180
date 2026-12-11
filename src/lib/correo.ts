@@ -72,11 +72,20 @@ export interface CorreoMarca {
   firma?: { nombre: string; cargo: string };
   /** La línea pequeña del pie: por qué recibes esto. */
   porQue: string;
+  /**
+   * Encabezado navy con el estilo del flyer (11-12-2026): logo blanco, texto a
+   * la izquierda y la foto de Pedro fundida a la derecha. Si viene, sustituye
+   * al logotipo suelto de arriba y al saludo de la tarjeta (el titular ya
+   * saluda). Sin él, el correo sale como siempre.
+   */
+  encabezado?: { kicker: string; titulo: string; remate?: string };
+  /** Una franja de cifras dentro de la tarjeta, como la del flyer. */
+  datos?: { valor: string; etiqueta: string }[];
 }
 
 /* Los colores, en hexadecimal. Son los de `tokens.css` pasados a lo que un
    cliente de correo entiende. Si cambia la paleta, cambian aquí a mano. */
-const COLOR = {
+export const COLOR = {
   navy: "#0D2B4D", // primary-900, el navy de marca
   navyProfundo: "#001637", // primary-950
   teal: "#11A79D", // secondary-500, el teal de marca
@@ -87,10 +96,11 @@ const COLOR = {
   tintaSuave: "#4A5B70",
   tintaPie: "#B8C7DA", // secondary-200 sobre navy
   blanco: "#FFFFFF",
+  tealClaro: "#A7E1DA", // secondary-200, el remate sobre navy
 } as const;
 
-const FUENTE = "Montserrat, 'Helvetica Neue', Helvetica, Arial, sans-serif";
-const FUENTE_ACENTO = "Georgia, 'Times New Roman', serif";
+export const FUENTE = "Montserrat, 'Helvetica Neue', Helvetica, Arial, sans-serif";
+export const FUENTE_ACENTO = "Georgia, 'Times New Roman', serif";
 
 export function escapar(texto: string): string {
   return texto
@@ -159,6 +169,47 @@ export function correoMarca(c: CorreoMarca): { html: string; text: string } {
 </table>`
     : "";
 
+  /* La foto de Pedro ya viene fundida en el navy del encabezado (JPEG hecho con
+     sharp desde `pedro-brazos.webp`): un degradado o una máscara no los pinta
+     Outlook, una imagen sí. */
+  const encabezadoHtml = c.encabezado
+    ? `<tr>
+          <td bgcolor="${COLOR.navyProfundo}" style="background:${COLOR.navyProfundo};border-radius:16px 16px 0 0;padding:0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td width="56%" valign="middle" style="padding:32px 8px 32px 36px;">
+                  <a href="${sitio.url}" target="_blank" style="text-decoration:none;">
+                    <img src="${sitio.url}${logoBlanco.src}" width="160" alt="${escapar(nombreSitio)}" style="display:block;width:160px;max-width:100%;height:auto;border:0;">
+                  </a>
+                  <p style="margin:30px 0 0;font-family:${FUENTE};font-size:12px;line-height:16px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${COLOR.teal};">${escapar(c.encabezado.kicker)}</p>
+                  <p style="margin:10px 0 0;font-family:${FUENTE};font-size:28px;line-height:34px;font-weight:800;color:${COLOR.blanco};">${escapar(c.encabezado.titulo)}</p>
+                  ${c.encabezado.remate ? `<p style="margin:8px 0 0;font-family:${FUENTE_ACENTO};font-style:italic;font-size:20px;line-height:26px;color:${COLOR.tealClaro};">${escapar(c.encabezado.remate)}</p>` : ""}
+                </td>
+                <td width="44%" valign="bottom" style="padding:0;">
+                  <img src="${sitio.url}/imagenes/correo/pedro-correo.jpg" width="264" alt="${escapar(firma.nombre)}" style="display:block;width:100%;max-width:264px;height:auto;border:0;border-radius:0 16px 0 0;">
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>`
+    : "";
+
+  /* La franja de cifras: celdas iguales con un filete entre ellas. */
+  const datosHtml = c.datos?.length
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLOR.fondo}" style="background:${COLOR.fondo};border-radius:14px;margin:6px 0 26px;">
+  <tr>
+    ${c.datos
+      .map(
+        (d, i) => `<td width="${Math.floor(100 / c.datos!.length)}%" align="center" valign="top" style="padding:18px 8px;${i ? `border-left:1px solid ${COLOR.linea};` : ""}">
+      <p style="margin:0;font-family:${FUENTE};font-size:28px;line-height:32px;font-weight:800;color:${COLOR.navy};">${escapar(d.valor)}</p>
+      <p style="margin:4px 0 0;font-family:${FUENTE};font-size:12px;line-height:16px;color:${COLOR.tintaSuave};">${escapar(d.etiqueta)}</p>
+    </td>`,
+      )
+      .join("\n    ")}
+  </tr>
+</table>`
+    : "";
+
   const botonHtml = c.cta
     ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 26px;">
   <tr>
@@ -185,21 +236,23 @@ export function correoMarca(c: CorreoMarca): { html: string; text: string } {
     <td align="center" style="padding:32px 16px;">
       <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
 
-        <!-- Cabecera: el logotipo -->
+        ${encabezadoHtml}
+        ${c.encabezado ? "" : `<!-- Cabecera: el logotipo -->
         <tr>
           <td align="left" style="padding:0 8px 20px;">
             <a href="${sitio.url}" target="_blank" style="text-decoration:none;">
               <img src="${sitio.url}${logo.src}" width="200" alt="${escapar(nombreSitio)}" style="display:block;width:200px;max-width:100%;height:auto;border:0;">
             </a>
           </td>
-        </tr>
+        </tr>`}
 
         <!-- La tarjeta -->
         <tr>
-          <td bgcolor="${COLOR.blanco}" style="background:${COLOR.blanco};border-radius:16px;border:1px solid ${COLOR.linea};padding:40px 40px 28px;">
-            <p style="margin:0 0 22px;font-family:${FUENTE};font-size:22px;line-height:30px;font-weight:800;color:${COLOR.navy};">${escapar(c.saludo)}</p>
+          <td bgcolor="${COLOR.blanco}" style="background:${COLOR.blanco};border-radius:${c.encabezado ? "0 0 16px 16px" : "16px"};border:1px solid ${COLOR.linea};${c.encabezado ? "border-top:0;" : ""}padding:${c.encabezado ? "34px" : "40px"} 40px 28px;">
+            ${c.encabezado ? "" : `<p style="margin:0 0 22px;font-family:${FUENTE};font-size:22px;line-height:30px;font-weight:800;color:${COLOR.navy};">${escapar(c.saludo)}</p>`}
             ${codigoHtml}
             ${parrafosHtml}
+            ${datosHtml}
             ${botonHtml}
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${COLOR.linea};width:100%;">
               <tr>
@@ -270,6 +323,7 @@ export function correoMarca(c: CorreoMarca): { html: string; text: string } {
        queda para que seis cifras seguidas se puedan teclear. */
     ...(c.codigo ? [c.codigo.split("").join(" "), ``] : []),
     ...c.parrafos.flatMap((p) => [p, ``]),
+    ...(c.datos?.length ? [c.datos.map((d) => `${d.valor} ${d.etiqueta}`).join(" · "), ``] : []),
     ...(c.cta ? [`${c.cta.texto}: ${c.cta.url}`, ``] : []),
     `${firma.nombre}`,
     firma.cargo,
