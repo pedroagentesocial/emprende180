@@ -76,6 +76,17 @@ const CANALES_CUENTA: Record<string, { es: string; en: string }> = {
   referido: { es: "Me lo recomendó alguien", en: "Someone recommended it" },
 };
 
+/** De qué formulario vino, para el panel y el CSV (desde el 11-12-2026). */
+const NOMBRES_FORMULARIO: Record<string, { es: string; en: string }> = {
+  register: { es: "Página /register", en: "/register page" },
+  inicio: { es: "Inicio · El primer paso", en: "Home · The first step" },
+  lista: { es: "Inicio · Lista de novedades", en: "Home · Updates list" },
+  guias: { es: "Recursos · Guías", en: "Resources · Guides" },
+  "crear-cuenta": { es: "Crear cuenta", en: "Create account" },
+};
+export const etiquetaFormulario = (valor: string | null, lang: "es" | "en" = "es"): string =>
+  valor ? (NOMBRES_FORMULARIO[valor]?.[lang] ?? valor) : "";
+
 /** La etiqueta para el panel y el CSV. */
 export const etiquetaComoNosConocio = (valor: string, lang: "es" | "en" = "es"): string => {
   const base = (v: string) =>

@@ -55,6 +55,8 @@ export type SignupNuevo = {
   language: "es" | "en";
   ip: string | null;
   userAgent: string | null;
+  /** Qué formulario lo mandó: "register", "inicio", "lista", "guias", "crear-cuenta". */
+  form?: string | null;
 };
 
 export interface Student {
@@ -168,6 +170,11 @@ export interface Signup {
   language: "es" | "en";
   ip: string | null;
   userAgent: string | null;
+  /**
+   * Qué formulario lo mandó (desde el 11-12-2026): "register", "inicio",
+   * "lista", "guias" o "crear-cuenta". `null` en los registros anteriores.
+   */
+  form: string | null;
   sentToGhl: boolean;
   sentEmail: boolean;
   /** La cuenta creada desde el panel, o `null` si sigue siendo lead. */
@@ -350,6 +357,11 @@ export interface Repo {
   /** La lista para el admin, lo más nuevo primero. */
   listSignups(filter?: { search?: string; status?: "pending" | "converted" }): Promise<Signup[]>;
   signupById(id: string): Promise<Signup | null>;
+  /**
+   * Borra registros. Solo la fila de Registros: si ya tenía cuenta, la cuenta
+   * no se toca. Devuelve cuántos borró.
+   */
+  deleteSignups(ids: string[]): Promise<number>;
   /** Lo une a la cuenta que se le acaba de crear (o que ya tenía). */
   markSignupConverted(id: string, studentId: string): Promise<void>;
 
@@ -427,6 +439,7 @@ const toSignup = (f: Record<string, unknown>): Signup => ({
   language: f.idioma === "en" ? "en" : "es",
   ip: (f.ip as string) ?? null,
   userAgent: (f.user_agent as string) ?? null,
+  form: (f.formulario as string) ?? null,
   sentToGhl: Boolean(f.enviado_ghl),
   sentEmail: Boolean(f.enviado_correo),
   studentId: (f.alumno_id as string) ?? null,
@@ -458,6 +471,37 @@ function postgresRepo(url: string): Repo {
     max: 1,
     connect_timeout: 10,
     idle_timeout: 20,
+  });
+
+  /* ⚠️ LA COLUMNA `formulario` SE CREA SOLA (11-12-2026). Es nueva y la base
+     de producción se migra a mano; para no depender de eso, la primera vez
+     que hace falta se mira si existe y, si no, se agrega (solo agrega, nunca
+     borra ni cambia nada). Si algo falla, se guarda como antes, sin ella: un
+     registro nunca se pierde por esta columna. */
+  let columnaFormulario: Promise<boolean> | null = null;
+  const hayColumnaFormulario = () =>
+    (columnaFormulario ??= (async () => {
+      const [hay] = await sql`
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'registros' AND column_name = 'formulario'`;
+      if (!hay) await sql`ALTER TABLE registros ADD COLUMN IF NOT EXISTS formulario text`;
+      return true;
+    })().catch((e) => {
+      console.error("[registros] Sin columna formulario:", e instanceof Error ? e.message : e);
+      columnaFormulario = null;
+      return false;
+    }));
+  const filaRegistro = (d: SignupNuevo, conFormulario: boolean) => ({
+    nombre: d.name,
+    email: normaliseEmail(d.email),
+    telefono: d.phone,
+    como_nos_conocio: d.source,
+    acepta_marketing: d.marketing,
+    acepta_legal: d.legal,
+    idioma: d.language,
+    ip: d.ip,
+    user_agent: d.userAgent,
+    ...(conFormulario ? { formulario: d.form ?? null } : {}),
   });
 
   const toStudent = (f: Record<string, unknown>): Student => ({
@@ -745,13 +789,11 @@ function postgresRepo(url: string): Repo {
     async saveSignup(d) {
       /* `xmax = 0` es la forma de Postgres de decir "esta fila es nueva": en un
          ON CONFLICT que actualizó, xmax trae el id de la transacción. */
+      const form = (await hayColumnaFormulario())
+        ? sql`, formulario = COALESCE(EXCLUDED.formulario, registros.formulario)`
+        : sql``;
       const [f] = await sql`
-        INSERT INTO registros
-          (nombre, email, telefono, como_nos_conocio, acepta_marketing, acepta_legal, idioma, ip, user_agent)
-        VALUES (
-          ${d.name}, ${normaliseEmail(d.email)}, ${d.phone}, ${d.source}, ${d.marketing},
-          ${d.legal}, ${d.language}, ${d.ip}, ${d.userAgent}
-        )
+        INSERT INTO registros ${sql(filaRegistro(d, await hayColumnaFormulario()))}
         ON CONFLICT (email) DO UPDATE SET
           nombre = EXCLUDED.nombre,
           telefono = EXCLUDED.telefono,
@@ -762,18 +804,14 @@ function postgresRepo(url: string): Repo {
           ip = EXCLUDED.ip,
           user_agent = EXCLUDED.user_agent,
           actualizado_en = now()
+          ${form}
         RETURNING *, (xmax = 0) AS es_nueva`;
       return { signup: toSignup(f!), repeated: !f!.es_nueva };
     },
 
     async addSignupIfNew(d) {
       const [f] = await sql`
-        INSERT INTO registros
-          (nombre, email, telefono, como_nos_conocio, acepta_marketing, acepta_legal, idioma, ip, user_agent)
-        VALUES (
-          ${d.name}, ${normaliseEmail(d.email)}, ${d.phone}, ${d.source}, ${d.marketing},
-          ${d.legal}, ${d.language}, ${d.ip}, ${d.userAgent}
-        )
+        INSERT INTO registros ${sql(filaRegistro(d, await hayColumnaFormulario()))}
         ON CONFLICT (email) DO NOTHING
         RETURNING *`;
       return f ? toSignup(f) : null;
@@ -808,6 +846,12 @@ function postgresRepo(url: string): Repo {
     async signupById(id) {
       const [f] = await sql`SELECT * FROM registros WHERE id = ${id} LIMIT 1`;
       return f ? toSignup(f) : null;
+    },
+
+    async deleteSignups(ids) {
+      if (!ids.length) return 0;
+      const filas = await sql`DELETE FROM registros WHERE id IN ${sql(ids)} RETURNING id`;
+      return filas.length;
     },
 
     async markSignupConverted(id, studentId) {
@@ -1249,6 +1293,7 @@ function memoryRepo(): Repo {
         language: d.language,
         ip: d.ip,
         userAgent: d.userAgent,
+        form: d.form ?? prev?.form ?? null,
         sentToGhl: prev?.sentToGhl ?? false,
         sentEmail: prev?.sentEmail ?? false,
         studentId: prev?.studentId ?? null,
@@ -1290,6 +1335,11 @@ function memoryRepo(): Repo {
     },
     async signupById(id) {
       return [...signups.values()].find((s) => s.id === id) ?? null;
+    },
+    async deleteSignups(ids) {
+      let n = 0;
+      for (const [k, s] of signups) if (ids.includes(s.id)) { signups.delete(k); n++; }
+      return n;
     },
     async markSignupConverted(id, studentId) {
       for (const [k, s] of signups) {

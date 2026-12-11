@@ -168,14 +168,16 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
      hoy estos formularios solo dejaban un log y el correo, y no se veían en
      el panel. Ahora dejan su fila, marcada `form:<origen>`, SOLO si ese correo
      no estaba: nunca pisa a alguien que ya se registró completo en /register.
-     Marketing va en "no": esta casilla da permiso para escribir por correo,
-     no para llamadas ni SMS (TCPA). Nunca tumba el envío. */
+     Marketing va en "no": esta casilla autoriza correos, llamadas y SMS
+     SOBRE SU SOLICITUD (seguimientos, citas), no marketing general como la
+     casilla opcional de /register. Nunca tumba el envío. */
   await repo()
     .addSignupIfNew({
       name: lead.nombre,
       email: lead.email,
       phone: lead.telefono ?? "",
       source: `form:${lead.origen}`,
+      form: lead.origen,
       marketing: false,
       legal: true,
       language: lead.idioma,

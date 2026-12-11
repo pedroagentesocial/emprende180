@@ -37,6 +37,8 @@ const schema = z.object({
   /* Obligatorio: sin aceptar privacidad y términos no hay registro. */
   legal: z.literal(true),
   idioma: z.enum(["es", "en"]).default("es"),
+  /* Qué formulario: la página /register o El primer paso de la portada. */
+  formulario: z.enum(["register", "inicio"]).catch("register").default("register"),
   /* Trampa para robots. */
   empresa: z.string().max(200).optional().default(""),
 });
@@ -81,6 +83,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       language: d.idioma,
       ip,
       userAgent: (request.headers.get("user-agent") ?? "").slice(0, 200) || null,
+      form: d.formulario,
     });
   } catch (error) {
     console.error("[registro] No se pudo guardar:", error instanceof Error ? error.message : error);

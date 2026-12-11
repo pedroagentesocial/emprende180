@@ -29,8 +29,8 @@ type Campo = "nombre" | "email" | "telefono" | "comoNosConocio" | "legal";
 
 const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
 
-/* `origen` solo distingue en GA4 de dónde vino: /register o la portada. Los
-   dos guardan igual, en Registros, con el mismo aviso. */
+/* `origen` dice de dónde vino: /register o la portada. Va a GA4 y, desde el
+   11-12-2026, también a Registros. Los dos guardan igual, con el mismo aviso. */
 export function RegisterForm({ lang: inicial, origen = "register" }: { lang?: Idioma; origen?: string }) {
   const { lang, t } = useIdioma(inicial);
   const baseId = useId();
@@ -69,6 +69,7 @@ export function RegisterForm({ lang: inicial, origen = "register" }: { lang?: Id
       legal,
       idioma: lang,
       empresa: v("empresa"),
+      formulario: origen === "inicio" ? "inicio" : "register",
     };
 
     const malo: Partial<Record<Campo, boolean>> = {

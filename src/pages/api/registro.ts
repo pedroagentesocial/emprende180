@@ -154,6 +154,7 @@ export const POST: APIRoute = async ({ request, clientAddress, cookies, url }) =
         email: d.email,
         phone: d.telefono,
         source: `cuenta:${d.origen}`,
+        form: "crear-cuenta",
         marketing: false,
         legal: true,
         language: d.idioma,

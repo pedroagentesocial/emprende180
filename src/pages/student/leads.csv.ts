@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { repo } from "@lib/data";
 import { canAdminister } from "@lib/permissions";
-import { etiquetaComoNosConocio } from "@config/register.config";
+import { etiquetaComoNosConocio, etiquetaFormulario } from "@config/register.config";
 
 export const prerender = false;
 
@@ -31,12 +31,13 @@ export const GET: APIRoute = async ({ locals, url }) => {
   });
 
   const filas = [
-    ["Nombre", "Email", "Teléfono", "Cómo nos conoció", "Acepta marketing", "Acepta privacidad y términos", "Idioma", "En GHL", "Correo enviado", "Estado", "Registrado", "IP"],
+    ["Nombre", "Email", "Teléfono", "Cómo nos conoció", "Formulario", "Acepta marketing", "Acepta privacidad y términos", "Idioma", "En GHL", "Correo enviado", "Estado", "Registrado", "IP"],
     ...lista.map((s) => [
       s.name,
       s.email,
       s.phone,
       etiquetaComoNosConocio(s.source),
+      etiquetaFormulario(s.form),
       s.marketing ? "sí" : "no",
       s.legal ? "sí" : "no",
       s.language,

@@ -278,3 +278,6 @@ CREATE TABLE IF NOT EXISTS registros (
   actualizado_en    timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS registros_fecha ON registros (creado_en DESC);
+-- Qué formulario lo mandó (11-12-2026): register, inicio, lista, guias,
+-- crear-cuenta. La app la agrega sola si falta (ver `hayColumnaFormulario`).
+ALTER TABLE registros ADD COLUMN IF NOT EXISTS formulario text;

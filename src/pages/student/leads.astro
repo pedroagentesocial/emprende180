@@ -8,7 +8,7 @@ import { sendMagicLink } from "@lib/auth";
 import { LOGIN_EMAIL } from "@lib/loginEmail";
 import { avisarAGhl } from "@lib/ghl";
 import { ghlRegistroConectado } from "@lib/register";
-import { etiquetaComoNosConocio } from "@config/register.config";
+import { etiquetaComoNosConocio, etiquetaFormulario } from "@config/register.config";
 import { resolverIdiomaServidor, LOCALES } from "@i18n/idioma";
 
 /**
@@ -55,6 +55,24 @@ if (Astro.request.method === "POST") {
   const ids = [...new Set(form.getAll("ids").map(String))].filter((id) => ID_VALIDO.test(id)).slice(0, 200);
   const destino = new URL("/student/leads", Astro.url);
   destino.search = String(form.get("volver") ?? "");
+
+  /* ─── BORRAR (11-12-2026) ─────────────────────────────────────────────
+     Para quitar pruebas y spam. Solo borra la fila de Registros: si la
+     persona ya tenía cuenta, la cuenta sigue igual. Pide confirmación en
+     pantalla (ver el script de abajo). */
+  if (form.get("accion") === "borrar") {
+    const borrados = ids.length ? await r.deleteSignups(ids) : 0;
+    destino.searchParams.set("t", borrados ? "ok" : "error");
+    destino.searchParams.set(
+      "m",
+      borrados
+        ? lang === "en"
+          ? `${borrados} deleted from Registrations.`
+          : `${borrados} ${borrados === 1 ? "registro borrado" : "registros borrados"}.`
+        : say({ es: "No seleccionaste a nadie.", en: "You didn't select anyone." }),
+    );
+    return Astro.redirect(destino.pathname + destino.search, 303);
+  }
 
   let creados = 0;
   let yaTenian = 0;
@@ -307,6 +325,9 @@ const boton =
                     <Icono nombre="megafono" class="size-4" grosor={2} />
                     <T v={{ es: "Hacer agentes", en: "Make agents" }} />
                   </button>
+                  <button type="submit" name="accion" value="borrar" data-accion data-borrar class={`${boton} border border-line-strong bg-surface text-ink-muted hover:border-red-300 hover:bg-red-50 hover:text-red-700`}>
+                    <T v={{ es: "Borrar", en: "Delete" }} />
+                  </button>
                 </span>
               </div>
             )}
@@ -356,9 +377,20 @@ const boton =
                           <a href={`mailto:${s.email}`} class="block text-ink-muted hover:text-ink-brand">{s.email}</a>
                         </td>
                         <td class={cell}>
-                          <a href={`tel:${s.phone.replace(/[^\d+]/g, "")}`} class="font-semibold whitespace-nowrap text-ink hover:text-ink-brand">{s.phone}</a>
+                          {s.phone ? (
+                            <a href={`tel:${s.phone.replace(/[^\d+]/g, "")}`} class="font-semibold whitespace-nowrap text-ink hover:text-ink-brand">{s.phone}</a>
+                          ) : (
+                            <span class="text-ink-subtle">—</span>
+                          )}
                         </td>
-                        <td class={`${cell} text-ink`}>{etiquetaComoNosConocio(s.source, lang)}</td>
+                        <td class={`${cell} text-ink`}>
+                          {etiquetaComoNosConocio(s.source, lang)}
+                          {s.form && !s.source.includes(":") && (
+                            <span class="mt-0.5 block text-xs text-ink-subtle">
+                              {lang === "en" ? "Form: " : "Formulario: "}{etiquetaFormulario(s.form, lang)}
+                            </span>
+                          )}
+                        </td>
                         <td class={cell}>
                           <span class={sello(s.marketing)}>
                             {s.marketing ? <T v={{ es: "Sí", en: "Yes" }} /> : <T v={{ es: "No", en: "No" }} />}
@@ -427,6 +459,13 @@ const boton =
     form.addEventListener("submit", (e) => {
       const btn = (e as SubmitEvent).submitter as HTMLButtonElement | null;
       const n = filas.filter((f) => f.checked).length;
+      if (btn?.hasAttribute("data-borrar")) {
+        const aviso = es
+          ? `¿Borrar ${n} ${n === 1 ? "registro" : "registros"} de la lista? No se puede deshacer. Si ya tenían cuenta, su cuenta no se toca.`
+          : `Delete ${n} ${n === 1 ? "registration" : "registrations"}? This can't be undone. Existing accounts are not touched.`;
+        if (!confirm(aviso)) e.preventDefault();
+        return;
+      }
       const rol = btn?.value === "agent" ? (es ? "agentes" : "agents") : es ? "alumnos" : "students";
       const msg = es
         ? `¿Crear cuenta como ${rol} a ${n} ${n === 1 ? "persona" : "personas"} y mandarles su acceso?`
