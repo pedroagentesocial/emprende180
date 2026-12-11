@@ -169,7 +169,14 @@ export const plantillaRegistro: Record<Idioma, (nombre: string) => CorreoMarca> 
  * y dos botones: llamar y abrir Registros. Siempre en español: lo lee el
  * equipo, no la persona.
  */
-export function avisoRegistro(s: Signup): { asunto: string; html: string; text: string } {
+export function avisoRegistro(
+  s: Signup,
+  opciones: { rotulo?: string; nota?: string } = {},
+): { asunto: string; html: string; text: string } {
+  const rotulo = opciones.rotulo ?? "Nuevo registro";
+  const nota =
+    opciones.nota ??
+    `Si respondes a este correo, le escribes directo a ${s.name.split(/\s+/)[0] || s.name}. Desde Registros lo conviertes en alumno o agente.`;
   const fecha = s.createdAt.toLocaleString("es-MX", {
     timeZone: "America/Denver",
     dateStyle: "long",
@@ -222,7 +229,7 @@ export function avisoRegistro(s: Signup): { asunto: string; html: string; text: 
         <tr>
           <td bgcolor="${COLOR.navyProfundo}" style="background:${COLOR.navyProfundo};border-radius:16px 16px 0 0;padding:30px 36px;">
             <img src="${sitio.url}${logoBlanco.src}" width="140" alt="Emprende180" style="display:block;width:140px;height:auto;border:0;">
-            <p style="margin:26px 0 0;font-family:${FUENTE};font-size:12px;line-height:16px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${COLOR.teal};">Nuevo registro</p>
+            <p style="margin:26px 0 0;font-family:${FUENTE};font-size:12px;line-height:16px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${COLOR.teal};">${escapar(rotulo)}</p>
             <p style="margin:8px 0 0;font-family:${FUENTE};font-size:26px;line-height:32px;font-weight:800;color:${COLOR.blanco};">${escapar(s.name)}</p>
             <p style="margin:6px 0 0;font-family:${FUENTE};font-size:13px;line-height:19px;color:${COLOR.tintaPie};">${escapar(fecha)} (hora de Utah)</p>
           </td>
@@ -234,12 +241,12 @@ export function avisoRegistro(s: Signup): { asunto: string; html: string; text: 
             </table>
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;">
               <tr>
-                ${boton("Llamar", `tel:${tel}`, true)}
-                <td width="12" style="font-size:0;line-height:0;">&nbsp;</td>
-                ${boton("Ver en Registros", panel, false)}
+                ${tel ? `${boton("Llamar", `tel:${tel}`, true)}
+                <td width="12" style="font-size:0;line-height:0;">&nbsp;</td>` : ""}
+                ${boton("Ver en Registros", panel, !tel)}
               </tr>
             </table>
-            <p style="margin:22px 0 0;font-family:${FUENTE};font-size:12px;line-height:18px;color:${COLOR.tintaSuave};">Si respondes a este correo, le escribes directo a ${escapar(s.name.split(/\s+/)[0] || s.name)}. Desde Registros lo conviertes en alumno o agente.</p>
+            <p style="margin:22px 0 0;font-family:${FUENTE};font-size:12px;line-height:18px;color:${COLOR.tintaSuave};">${escapar(nota)}</p>
           </td>
         </tr>
       </table>
@@ -250,7 +257,7 @@ export function avisoRegistro(s: Signup): { asunto: string; html: string; text: 
 </html>`;
 
   const text = [
-    `Nuevo registro: ${s.name}`,
+    `${rotulo}: ${s.name}`,
     fecha + " (hora de Utah)",
     ``,
     `Correo: ${s.email}`,
@@ -259,10 +266,43 @@ export function avisoRegistro(s: Signup): { asunto: string; html: string; text: 
     `Marketing: ${s.marketing ? "Sí aceptó" : "No aceptó"}`,
     `Idioma: ${idioma}`,
     ``,
-    `Ver y convertir en alumno o agente: ${panel}`,
+    nota,
+    `Registros: ${panel}`,
   ].join("\n");
 
-  return { asunto: `Nuevo registro: ${s.name} · ${s.phone}`, html, text };
+  return { asunto: `${rotulo}: ${s.name}${s.phone ? ` · ${s.phone}` : ""}`, html, text };
+}
+
+/**
+ * Solo el aviso al equipo, sin confirmación a la persona. Lo usa Crear cuenta
+ * (/subscribe), que ya le manda su propio enlace de acceso. Nunca lanza.
+ */
+export async function avisarEquipo(s: Signup, opciones: { rotulo?: string; nota?: string }): Promise<boolean> {
+  const apiKey = import.meta.env.RESEND_API_KEY;
+  const from = import.meta.env.NOTIFY_EMAIL_FROM;
+  const to = import.meta.env.NOTIFY_EMAIL_TO;
+  if (!apiKey || !from || !to) return false;
+  const aviso = avisoRegistro(s, opciones);
+  try {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: from.includes("<") ? from : `${sitio.nombre.es} <${from}>`,
+        to: to.split(",").map((t: string) => t.trim()).filter(Boolean),
+        reply_to: s.email,
+        subject: aviso.asunto,
+        html: aviso.html,
+        text: aviso.text,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) console.error("[registro] Resend rechazó el aviso:", await r.text().catch(() => ""));
+    return r.ok;
+  } catch (error) {
+    console.error("[registro] No se pudo mandar el aviso:", error);
+    return false;
+  }
 }
 
 /**

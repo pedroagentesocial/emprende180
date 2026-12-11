@@ -5,6 +5,7 @@ import { comprobarCupon } from "@lib/cupones";
 import { abrirSesionDeProveedor, roleFor, sendMagicLink } from "@lib/auth";
 import { consume, clientIp } from "@lib/rateLimit";
 import { LOGIN_EMAIL } from "@lib/loginEmail";
+import { avisarEquipo } from "@lib/register";
 
 export const prerender = false;
 
@@ -112,12 +113,13 @@ export const POST: APIRoute = async ({ request, clientAddress, cookies, url }) =
   const codigoEscrito = cupon?.escrito || null;
   const embajador = cupon?.valido?.agentId ?? null;
 
+  let nuevo: { id: string } | null = null;
   try {
     const existe = await r.studentByEmail(d.email);
     /* Si ya existe no se toca: ni se pisan sus datos ni se le cambia el
        Embajador. Sólo se le manda el enlace, abajo. */
     if (!existe) {
-      await r.createStudent({
+      const alumno = await r.createStudent({
         email: d.email,
         name: d.nombre,
         /* El rol lo decide la configuración, NUNCA el formulario: así nadie se
@@ -131,10 +133,43 @@ export const POST: APIRoute = async ({ request, clientAddress, cookies, url }) =
         source: d.origen,
         coupon: codigoEscrito,
       });
+      nuevo = alumno;
     }
   } catch (error) {
     console.error("[registro] No se pudo crear la cuenta:", error instanceof Error ? error.name : "error");
     return json({ ok: false, error: "servidor" }, 500);
+  }
+
+  /* ⚠️ CUENTA NUEVA → TAMBIÉN A REGISTROS Y AVISO AL EQUIPO (11-12-2026).
+     Antes una cuenta creada aquí solo aparecía en Personas y nadie se
+     enteraba (Pedro: "alguien se registró y no me salió"). Ahora deja su fila
+     en Registros, ya marcada como convertida porque la cuenta existe, y llega
+     el mismo aviso que con /register. Solo si la cuenta es NUEVA, y nada de
+     esto puede tumbar el alta. */
+  if (nuevo) {
+    const alumnoId = nuevo.id;
+    try {
+      const fila = await r.addSignupIfNew({
+        name: `${d.nombre} ${d.apellido}`.trim(),
+        email: d.email,
+        phone: d.telefono,
+        source: `cuenta:${d.origen}`,
+        marketing: false,
+        legal: true,
+        language: d.idioma,
+        ip,
+        userAgent: (request.headers.get("user-agent") ?? "").slice(0, 200) || null,
+      });
+      if (fila) {
+        await r.markSignupConverted(fila.id, alumnoId);
+        await avisarEquipo(fila, {
+          rotulo: "Nueva cuenta",
+          nota: "Creó su cuenta sola desde Crear cuenta y ya puede entrar. En Registros sale como convertida.",
+        });
+      }
+    } catch (error) {
+      console.error("[registro] No se pudo anotar la cuenta en Registros:", error instanceof Error ? error.message : error);
+    }
   }
 
   /* El enlace mágico va SIEMPRE, sea cuenta nueva o repetida. Es la forma de

@@ -44,6 +44,19 @@ import { hashPassword } from "@lib/passwords";
 
 export type Role = "student" | "agent" | "admin";
 
+/** Lo que entra en `registros`, venga de /register o de otro formulario. */
+export type SignupNuevo = {
+  name: string;
+  email: string;
+  phone: string;
+  source: string;
+  marketing: boolean;
+  legal: boolean;
+  language: "es" | "en";
+  ip: string | null;
+  userAgent: string | null;
+};
+
 export interface Student {
   id: string;
   email: string;
@@ -324,17 +337,14 @@ export interface Repo {
    * sus consentimientos y devuelve la misma fila: un doble envío no es un
    * registro nuevo.
    */
-  saveSignup(data: {
-    name: string;
-    email: string;
-    phone: string;
-    source: string;
-    marketing: boolean;
-    legal: boolean;
-    language: "es" | "en";
-    ip: string | null;
-    userAgent: string | null;
-  }): Promise<{ signup: Signup; repeated: boolean }>;
+  saveSignup(data: SignupNuevo): Promise<{ signup: Signup; repeated: boolean }>;
+  /**
+   * Lo mismo, pero SOLO SI ESE CORREO NO ESTABA (11-12-2026). Lo usan los
+   * formularios que no son /register (la lista, las guías de Recursos y Crear
+   * cuenta) para que también salgan en Registros, sin pisar nunca los datos de
+   * alguien que ya se registró completo. Devuelve null si ya existía.
+   */
+  addSignupIfNew(data: SignupNuevo): Promise<Signup | null>;
   /** Anota si llegó a GHL y si salió el correo. */
   markSignupDelivery(id: string, delivery: { ghl?: boolean; email?: boolean }): Promise<void>;
   /** La lista para el admin, lo más nuevo primero. */
@@ -754,6 +764,19 @@ function postgresRepo(url: string): Repo {
           actualizado_en = now()
         RETURNING *, (xmax = 0) AS es_nueva`;
       return { signup: toSignup(f!), repeated: !f!.es_nueva };
+    },
+
+    async addSignupIfNew(d) {
+      const [f] = await sql`
+        INSERT INTO registros
+          (nombre, email, telefono, como_nos_conocio, acepta_marketing, acepta_legal, idioma, ip, user_agent)
+        VALUES (
+          ${d.name}, ${normaliseEmail(d.email)}, ${d.phone}, ${d.source}, ${d.marketing},
+          ${d.legal}, ${d.language}, ${d.ip}, ${d.userAgent}
+        )
+        ON CONFLICT (email) DO NOTHING
+        RETURNING *`;
+      return f ? toSignup(f) : null;
     },
 
     async markSignupDelivery(id, { ghl, email }) {
@@ -1235,6 +1258,10 @@ function memoryRepo(): Repo {
       };
       signups.set(email, signup);
       return { signup, repeated: !!prev };
+    },
+    async addSignupIfNew(d) {
+      if (signups.has(normaliseEmail(d.email))) return null;
+      return (await this.saveSignup(d)).signup;
     },
     async markSignupDelivery(id, { ghl, email }) {
       for (const [k, s] of signups) {

@@ -59,9 +59,37 @@ export const VALORES_COMO_NOS_CONOCIO = COMO_NOS_CONOCIO.map((o) => o.valor) as 
   ...ComoNosConocio[],
 ];
 
-/** La etiqueta en español para el panel y el CSV. */
-export const etiquetaComoNosConocio = (valor: string, lang: "es" | "en" = "es"): string =>
-  COMO_NOS_CONOCIO.find((o) => o.valor === valor)?.[lang] ?? valor;
+/**
+ * Los registros que NO vienen de /register (desde el 11-12-2026) guardan de
+ * dónde llegaron con un prefijo, porque esos formularios no preguntan "¿cómo
+ * nos conociste?":
+ *   · `form:<origen>`   → la lista del inicio, las guías de Recursos, etc.
+ *   · `cuenta:<origen>` → Crear cuenta (/subscribe); el origen es el canal
+ *     que eligió ahí (instagram, revista, referido…).
+ */
+const FORMULARIOS: Record<string, { es: string; en: string }> = {
+  lista: { es: "Lista de novedades (inicio)", en: "Updates list (home)" },
+  guias: { es: "Guías de Recursos", en: "Resources guides" },
+  informes: { es: "El primer paso (inicio)", en: "The first step (home)" },
+};
+const CANALES_CUENTA: Record<string, { es: string; en: string }> = {
+  referido: { es: "Me lo recomendó alguien", en: "Someone recommended it" },
+};
+
+/** La etiqueta para el panel y el CSV. */
+export const etiquetaComoNosConocio = (valor: string, lang: "es" | "en" = "es"): string => {
+  const base = (v: string) =>
+    COMO_NOS_CONOCIO.find((o) => o.valor === v)?.[lang] ?? CANALES_CUENTA[v]?.[lang] ?? v;
+  if (valor.startsWith("form:")) {
+    const o = valor.slice(5);
+    const f = FORMULARIOS[o]?.[lang] ?? o;
+    return lang === "en" ? `Form: ${f}` : `Formulario: ${f}`;
+  }
+  if (valor.startsWith("cuenta:")) {
+    return lang === "en" ? `Created an account · ${base(valor.slice(7))}` : `Creó su cuenta · ${base(valor.slice(7))}`;
+  }
+  return base(valor);
+};
 
 /**
  * Los dos consentimientos, separados.

@@ -11,6 +11,7 @@ import {
 } from "@lib/schema";
 import { consume, isRecentDuplicate, clientIp } from "@lib/rateLimit";
 import { comprobarCupon, describirCupon } from "@lib/cupones";
+import { repo } from "@lib/data";
 import {
   guardarLead,
   suscribirASecuencia,
@@ -162,6 +163,26 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       500,
     );
   }
+
+  /* ⚠️ TAMBIÉN A REGISTROS (11-12-2026, Pedro: "todos a Registros"). Hasta
+     hoy estos formularios solo dejaban un log y el correo, y no se veían en
+     el panel. Ahora dejan su fila, marcada `form:<origen>`, SOLO si ese correo
+     no estaba: nunca pisa a alguien que ya se registró completo en /register.
+     Marketing va en "no": esta casilla da permiso para escribir por correo,
+     no para llamadas ni SMS (TCPA). Nunca tumba el envío. */
+  await repo()
+    .addSignupIfNew({
+      name: lead.nombre,
+      email: lead.email,
+      phone: lead.telefono ?? "",
+      source: `form:${lead.origen}`,
+      marketing: false,
+      legal: true,
+      language: lead.idioma,
+      ip,
+      userAgent: (request.headers.get("user-agent") ?? "").slice(0, 200) || null,
+    })
+    .catch((error) => console.error("[lead] No se pudo anotar en Registros:", error));
 
   // Enganche del autoresponder. Preparado, sin conectar (ver src/lib/leads.ts).
   // Nunca puede tumbar la captura: se registra el fallo y se sigue.
