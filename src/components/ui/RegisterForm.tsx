@@ -29,7 +29,9 @@ type Campo = "nombre" | "email" | "telefono" | "comoNosConocio" | "legal";
 
 const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
 
-export function RegisterForm({ lang: inicial }: { lang?: Idioma }) {
+/* `origen` solo distingue en GA4 de dónde vino: /register o la portada. Los
+   dos guardan igual, en Registros, con el mismo aviso. */
+export function RegisterForm({ lang: inicial, origen = "register" }: { lang?: Idioma; origen?: string }) {
   const { lang, t } = useIdioma(inicial);
   const baseId = useId();
   const id = (k: string) => `${baseId}-${k}`;
@@ -110,7 +112,7 @@ export function RegisterForm({ lang: inicial }: { lang?: Idioma }) {
       (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag?.(
         "event",
         "generate_lead",
-        { form_origin: "register" },
+        { form_origin: origen },
       );
     } catch {
       setEstado("inactivo");

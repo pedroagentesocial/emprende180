@@ -5435,8 +5435,8 @@ export const copy = {
     ],
     /* El porqué, sin rodeos: es lo que separa "reservado" de "sospechoso". */
     porQue: {
-      es: "Déjanos tu nombre y tu correo. Te escribimos, te contamos cómo se entra en la comunidad de Embajadores y decides tú.",
-      en: "Leave us your name and your email. We'll write, tell you how to join the Ambassador community, and you decide.",
+      es: "Déjanos tus datos. Te escribimos, te contamos cómo se entra en la comunidad de Embajadores y decides tú.",
+      en: "Leave us your details. We'll write, tell you how to join the Ambassador community, and you decide.",
     },
     /* ⚠️ AQUÍ HABÍA TRES "HECHOS" DE DINERO ("un solo pago", "se puede pagar en
        partes", "el acceso no caduca") y se quitaron el 16-09-2026 a petición

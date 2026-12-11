@@ -3,7 +3,7 @@ import T from "@components/i18n/T.astro";
 import Section from "@components/ui/Section.astro";
 import Reveal from "@components/motion/Reveal.astro";
 import Enfasis from "@components/ui/Enfasis.astro";
-import LeadForm from "@components/ui/LeadForm";
+import RegisterForm from "@components/ui/RegisterForm";
 import { copy } from "@config/curso.config";
 import { resolverIdiomaServidor } from "@i18n/idioma";
 
@@ -138,22 +138,16 @@ const FOTO_TERCIARIA = "/imagenes/cierre/charla-cierre.webp";
           </p>
 
           <div class="mx-auto mt-8 max-w-xl">
-            {/* `relieve` enciende el botón físico SOLO aquí. Ver la nota del
-                propio LeadForm: el mismo formulario se usa en la lista y en
-                las guías, y allí el botón se queda como estaba. */}
-            <LeadForm
-              client:visible
-              lang={lang}
-              origen="informes"
-              variante="informes"
-              minimo
-              sinEtiquetas
-              compacto
-              relieve
-              cta={informes.ctaBoton}
-              exitoTitulo={informes.exitoTitulo}
-              exitoTexto={informes.exitoTexto}
-            />
+            {/* ⚠️ DESDE EL 11-12-2026 ES EL FORMULARIO DE /register (pedido de
+                Pedro): nombre, correo, teléfono, cómo nos conociste y los dos
+                consentimientos. Guarda en Registros (/student/leads) y avisa
+                por correo igual que /register, que sigue siendo su propia
+                página para el QR. Antes era el `LeadForm` de la lista, que no
+                salía en Registros. `text-left` porque la columna va centrada y
+                las etiquetas y casillas se leen mal centradas. */}
+            <div class="text-left">
+              <RegisterForm client:visible lang={lang} origen="inicio" />
+            </div>
           </div>
         </div>
       </Reveal>
