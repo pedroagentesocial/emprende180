@@ -15,9 +15,9 @@
  */
 import type { Txt } from "@i18n/idioma";
 
-/** Creado en GHL el 10-12-2026. */
+/** Cambiado el 11-12-2026 por el que mandó Pedro (antes: v0yyjsjqiiZ6rxeR9dQk, del 10-12). */
 export const AGENDA_GHL_POR_DEFECTO =
-  "https://api.emprende180.com/widget/booking/v0yyjsjqiiZ6rxeR9dQk";
+  "https://api.emprende180.com/widget/booking/uZuksQw1zHXknZUgiht2";
 
 /**
  * El enlace del calendario, o `null` si no hay o no es https.
