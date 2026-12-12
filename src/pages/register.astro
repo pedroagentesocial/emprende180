@@ -56,6 +56,13 @@ const NOMBRE = { es: "Emprende180", en: "Entrepreneur180" } as const;
       <div class="intro">
         <h1 class="titulo"><T v={registro.titulo} /></h1>
         <p class="sub"><T v={registro.subtitulo} /></p>
+        {/* ⚠️ EL QR DEL LINKTREE, SOLO EN ESCRITORIO (11-12-2026, pedido de
+            Pedro). En el celular nadie escanea su propia pantalla. Es el
+            mismo del pie y también es enlace. */}
+        <a class="qr" href="https://linktr.ee/Emprende180" target="_blank" rel="noopener" data-track="registro-qr">
+          <img src="/imagenes/qr/qr-linktree-emprende180.webp" alt="" width="448" height="448" loading="lazy" decoding="async" />
+          <span><T v={{ es: "Escanéalo: todos nuestros enlaces", en: "Scan it: all our links" }} /></span>
+        </a>
       </div>
     </header>
 
@@ -71,6 +78,39 @@ const NOMBRE = { es: "Emprende180", en: "Entrepreneur180" } as const;
 </BaseLayout>
 
 <style>
+  .qr {
+    display: none;
+  }
+  @media (min-width: 64rem) {
+    .qr {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 1.75rem;
+      border-radius: 0.75rem;
+      color: #fff;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      line-height: 1.35;
+      text-decoration: none;
+    }
+    .qr img {
+      flex: none;
+      width: 7.5rem;
+      height: 7.5rem;
+      padding: 0.4rem;
+      border-radius: 0.75rem;
+      background: #fff;
+    }
+    .qr span {
+      max-width: 11rem;
+    }
+    .qr:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 3px;
+    }
+  }
+
   .registro {
     min-height: 100dvh;
     background: var(--color-surface-muted);
