@@ -59,9 +59,8 @@ const NOMBRE = { es: "Emprende180", en: "Entrepreneur180" } as const;
         {/* ⚠️ EL QR DEL LINKTREE, SOLO EN ESCRITORIO (11-12-2026, pedido de
             Pedro). En el celular nadie escanea su propia pantalla. Es el
             mismo del pie y también es enlace. */}
-        <a class="qr" href="https://linktr.ee/Emprende180" target="_blank" rel="noopener" data-track="registro-qr">
+        <a class="qr" href="https://linktr.ee/Emprende180" target="_blank" rel="noopener" data-track="registro-qr" aria-label={lang === "en" ? "Entrepreneur180 Linktree: all our links" : "Linktree de Emprende180: todos nuestros enlaces"}>
           <img src="/imagenes/qr/qr-linktree-emprende180.webp" alt="" width="448" height="448" loading="lazy" decoding="async" />
-          <span><T v={{ es: "Escanéalo: todos nuestros enlaces", en: "Scan it: all our links" }} /></span>
         </a>
       </div>
     </header>
@@ -96,8 +95,8 @@ const NOMBRE = { es: "Emprende180", en: "Entrepreneur180" } as const;
     }
     .qr img {
       flex: none;
-      width: 7.5rem;
-      height: 7.5rem;
+      width: 9rem;
+      height: 9rem;
       padding: 0.4rem;
       border-radius: 0.75rem;
       background: #fff;
