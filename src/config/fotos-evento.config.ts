@@ -1,4 +1,5 @@
 import type { Txt } from "@i18n/idioma";
+import medidas from "./fotos-evento.medidas.json";
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -14,20 +15,24 @@ import type { Txt } from "@i18n/idioma";
  * Galería ABIERTA: no sabemos el nombre de cada quien, así que las fotos van
  * numeradas y se buscan por número.
  *
+ * El evento: Latin Glam Night, sábado 12 de diciembre de 2026.
+ *
+ * LAS FOTOS: 613, de la carpeta de Drive "Evento influencer emprende180"
+ * (14-12-2026). Están en `public/fotos-evento/`: `g/NNN.jpg` (1440 px, la que
+ * se descarga) y `m/NNN.webp` (520 px, la miniatura), numeradas 001… en el
+ * orden de sus nombres de archivo, sin datos EXIF. Sus medidas van en
+ * `fotos-evento.medidas.json` ([ancho, alto] por foto, en el mismo orden).
+ *
  * ⚠️ LO QUE FALTA (sale resaltado en ámbar en la página hasta que se llene):
- *   · El nombre del evento.
  *   · El descuento: de cuánto y en qué.
- *   · Las fotos reales: están en Drive. Se copian a `public/fotos-evento/`
- *     como 01.jpg, 02.jpg… y se cambia `fotos` abajo.
  */
 
 /** Marcador de pendiente: el `[COMPLETAR` lo resalta `<T resaltar>`. */
-const FALTA_EVENTO = "[COMPLETAR: evento]";
 const FALTA_DESCUENTO = "[COMPLETAR: descuento]";
 
 export const fotosEvento = {
   /** Va dentro del marco de cada foto descargada; corto, cabe en una línea. */
-  nombreEnMarco: "Nombre del evento",
+  nombreEnMarco: "Latin Glam Night",
   /** Fecha del evento: el sábado 12 de diciembre de 2026. */
   fechaMarco: "12.12.2026",
   instagram: "emprende180academy",
@@ -39,8 +44,8 @@ export const fotosEvento = {
   } satisfies Txt,
 
   fecha: { es: "Sábado 12 de diciembre de 2026", en: "Saturday, December 12, 2026" } satisfies Txt,
-  h1: { es: "Tus fotos del {evento}", en: "Your photos from {evento}" } satisfies Txt,
-  evento: { es: FALTA_EVENTO, en: FALTA_EVENTO } satisfies Txt,
+  h1: { es: "Tus fotos de {evento}", en: "Your photos from {evento}" } satisfies Txt,
+  evento: { es: "Latin Glam Night", en: "Latin Glam Night" } satisfies Txt,
   lead: {
     es: "Gracias por venir. Descarga tu foto con el marco de Emprende180, súbela etiquetándonos y te regalamos un descuento y nuestro curso introductorio.",
     en: "Thanks for coming. Download your photo with the Entrepreneur180 frame, post it tagging us and we'll give you a discount and our intro course.",
@@ -97,23 +102,8 @@ export const fotosEvento = {
     } satisfies Txt,
   },
 
-  /* ⚠️ FOTOS DE EJEMPLO. Se cambian por las del evento (Drive) cuando lleguen:
-     una por persona, numeradas en orden. `w` y `h` son las medidas reales. */
-  fotos: [
-    { src: "/imagenes/hero/banco-charla.webp", w: 1400, h: 1800 },
-    { src: "/imagenes/pedro/pedro-brazos.webp", w: 1200, h: 1678 },
-    { src: "/imagenes/hero/banco-llamada.webp", w: 1400, h: 1800 },
-    { src: "/imagenes/hero/banco-tiempo.webp", w: 1400, h: 1800 },
-    { src: "/imagenes/pedro/pedro-punch.webp", w: 1200, h: 1498 },
-    { src: "/imagenes/hero/banco-casa-oficina.webp", w: 1400, h: 1800 },
-    { src: "/imagenes/pedro/pedro-bosque.webp", w: 1200, h: 1868 },
-    { src: "/imagenes/hero/banco-charla.webp", w: 1400, h: 1800 },
-    { src: "/imagenes/hero/banco-llamada.webp", w: 1400, h: 1800 },
-    { src: "/imagenes/hero/banco-tiempo.webp", w: 1400, h: 1800 },
-    { src: "/imagenes/pedro/pedro-brazos.webp", w: 1200, h: 1678 },
-    { src: "/imagenes/hero/banco-casa-oficina.webp", w: 1400, h: 1800 },
-    { src: "/imagenes/pedro/pedro-punch.webp", w: 1200, h: 1498 },
-    { src: "/imagenes/pedro/pedro-bosque.webp", w: 1200, h: 1868 },
-    { src: "/imagenes/hero/banco-charla.webp", w: 1400, h: 1800 },
-  ],
+  fotos: medidas.map(([w, h], i) => {
+    const n = String(i + 1).padStart(3, "0");
+    return { n, src: `/fotos-evento/g/${n}.jpg`, mini: `/fotos-evento/m/${n}.webp`, w, h };
+  }),
 } as const;

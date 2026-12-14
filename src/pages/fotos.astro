@@ -24,8 +24,9 @@ const lang = resolverIdiomaServidor(Astro.url, Astro.request.headers.get("accept
 const LOGOS_BLANCO = { es: sitio.logoHorizontalBlanco, en: sitio.logoHorizontalBlancoEn } as const;
 const NOMBRE = { es: "Emprende180", en: "Entrepreneur180" } as const;
 
-const fotos = F.fotos.map((f, i) => ({ ...f, n: String(i + 1).padStart(2, "0") }));
-const collage = [fotos[0], fotos[3], fotos[1]].filter(Boolean);
+const fotos = F.fotos;
+/* Las tres del collage de la portada (elegidas a mano, verticales): atrás, a la derecha y al frente. */
+const collage = [fotos[118], fotos[398], fotos[331]].filter(Boolean);
 const vars = { evento: F.evento, descuento: F.descuento };
 
 /* Iconos de una línea, en el color del texto. */
@@ -85,7 +86,7 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
             <div class={`carta c${k + 1}`}>
               <div class="flota">
                 <div class="marco con-marco">
-                  <div class="img"><img src={f.src} alt="" width={f.w} height={f.h} decoding="async" /></div>
+                  <div class="img"><img src={f.mini} alt="" width={f.w} height={f.h} decoding="async" /></div>
                   <div class="franja">
                     <img src={sitio.logoHorizontalBlanco.src} alt="" width="573" height="120" />
                     <div class="t"><b>{textosMarco.evento}</b><span>{textosMarco.fecha}</span></div>
@@ -135,10 +136,10 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
 
         <div class="galeria con-marco" id="lista">
           {fotos.map((f) => (
-            <button class="foto" type="button" data-n={f.n} data-src={f.src} data-w={f.w} data-h={f.h}>
+            <button class="foto" type="button" data-n={f.n} data-src={f.src} data-w={f.w} data-h={f.h} aria-label={`Foto ${f.n}`}>
               <span class="num">{f.n}</span>
               <span class="marco">
-                <span class="img"><img src={f.src} alt="" width={f.w} height={f.h} loading="lazy" decoding="async" /></span>
+                <span class="img"><img src={f.mini} alt="" width={f.w} height={f.h} loading="lazy" decoding="async" /></span>
                 <span class="franja"><img src={sitio.logoHorizontalBlanco.src} alt="" width="573" height="120" loading="lazy" /></span>
               </span>
               <span class="pie">
@@ -263,10 +264,12 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
     if (!b) return;
     actual = b.dataset;
     $("#visor-img").src = actual.src;
+    $(".marco-grande").style.setProperty("--ar", `${actual.w} / ${actual.h}`);
+    $(".marco-grande").classList.toggle("ancha", Number(actual.w) > Number(actual.h));
     document.querySelectorAll("[data-visor-n]").forEach((s) => (s.textContent = actual.n));
     const a = $("#bajar-original");
     a.href = actual.src;
-    a.download = `emprende180-foto-${actual.n}.${actual.src.split(".").pop()}`;
+    a.download = `latin-glam-night-${actual.n}.jpg`;
     visor.showModal();
   });
   $("[data-cerrar]").addEventListener("click", () => visor.close());
@@ -282,35 +285,35 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
   });
 
   /* LA DESCARGA CON MARCO: se dibuja en un canvas con las mismas medidas que
-     se ven en pantalla (foto 4:5, filo turquesa, franja navy con logo, nombre
-     del evento, fecha y la cuenta). Sale un JPG de 1080 px de ancho. */
+     se ven en pantalla (la foto entera con su forma, filo turquesa, franja
+     navy con logo, nombre del evento, fecha y la cuenta). Sale un JPG de
+     1080 px de ancho si la foto es vertical y de 1440 si es horizontal. */
   const cargar = (src) => new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = src; });
   async function conMarco(src) {
-    const W = 1080, P = 38, FW = W - P * 2, FH = Math.round(FW * 5 / 4), BANDA = 176, H = P + FH + BANDA;
     const [foto, logoImg] = await Promise.all([cargar(src), cargar(logo)]);
+    const W = foto.width > foto.height ? 1440 : 1080, k = W / 1080;
+    const P = Math.round(38 * k), FW = W - P * 2, FH = Math.round(FW * foto.height / foto.width), BANDA = Math.round(176 * k), H = P + FH + BANDA;
     await document.fonts.load('700 34px "Montserrat Variable"').catch(() => {});
     const c = document.createElement("canvas");
     c.width = W; c.height = H;
     const x = c.getContext("2d");
     if (!x.roundRect) x.roundRect = function (a, b, w, h) { this.rect(a, b, w, h); };
     x.fillStyle = "#0D2B4D"; x.fillRect(0, 0, W, H);
-    // La foto, recortada al centro para llenar el 4:5.
-    const r = Math.max(FW / foto.width, FH / foto.height);
-    const sw = FW / r, sh = FH / r;
+    // La foto entera, sin recortar.
     x.save();
-    x.beginPath(); x.roundRect(P, P, FW, FH, [10, 10, 0, 0]); x.clip();
-    x.drawImage(foto, (foto.width - sw) / 2, (foto.height - sh) / 2, sw, sh, P, P, FW, FH);
+    x.beginPath(); x.roundRect(P, P, FW, FH, [10 * k, 10 * k, 0, 0]); x.clip();
+    x.drawImage(foto, P, P, FW, FH);
     x.restore();
-    x.strokeStyle = "#11A79D"; x.lineWidth = 5;
-    x.beginPath(); x.roundRect(P + 2.5, P + 2.5, FW - 5, FH - 5, [8, 8, 0, 0]); x.stroke();
+    x.strokeStyle = "#11A79D"; x.lineWidth = 5 * k;
+    x.beginPath(); x.roundRect(P + 2.5 * k, P + 2.5 * k, FW - 5 * k, FH - 5 * k, [8 * k, 8 * k, 0, 0]); x.stroke();
     // La franja: logo a la izquierda, textos a la derecha.
-    const lh = 64, lw = logoImg.width * (lh / logoImg.height), cy = P + FH + BANDA / 2;
-    x.drawImage(logoImg, P + 6, cy - lh / 2, lw, lh);
+    const lh = 64 * k, lw = logoImg.width * (lh / logoImg.height), cy = P + FH + BANDA / 2, ancho = W - P * 2 - lw - 40 * k;
+    x.drawImage(logoImg, P + 6 * k, cy - lh / 2, lw, lh);
     x.textAlign = "right"; x.textBaseline = "alphabetic";
-    x.fillStyle = "#FFFFFF"; x.font = '700 36px "Montserrat Variable", Montserrat, sans-serif';
-    x.fillText(marcoTxt.evento, W - P - 6, cy - 4, W - P * 2 - lw - 40);
-    x.fillStyle = "#A7E1DA"; x.font = '500 26px "Montserrat Variable", Montserrat, sans-serif';
-    x.fillText(marcoTxt.linea, W - P - 6, cy + 34, W - P * 2 - lw - 40);
+    x.fillStyle = "#FFFFFF"; x.font = `700 ${Math.round(38 * k)}px "Montserrat Variable", Montserrat, sans-serif`;
+    x.fillText(marcoTxt.evento, W - P - 6 * k, cy - 4 * k, ancho);
+    x.fillStyle = "#A7E1DA"; x.font = `500 ${Math.round(26 * k)}px "Montserrat Variable", Montserrat, sans-serif`;
+    x.fillText(marcoTxt.linea, W - P - 6 * k, cy + 34 * k, ancho);
     return new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.92));
   }
   const btnMarco = $("[data-bajar='marco']");
@@ -319,7 +322,7 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
     btnMarco.dataset.cargando = "1";
     try {
       const blob = await conMarco(actual.src);
-      const nombre = `emprende180-foto-${actual.n}.jpg`;
+      const nombre = `latin-glam-night-${actual.n}-emprende180.jpg`;
       const archivo = new File([blob], nombre, { type: "image/jpeg" });
       // En el celular, el menú de compartir deja guardarla en Fotos o subirla directo.
       if (navigator.canShare?.({ files: [archivo] }) && matchMedia("(pointer: coarse)").matches) {
@@ -461,6 +464,11 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
   .foto[hidden] { display: none; }
   .foto:hover .img img { transform: scale(1.04); }
   .foto .num { position: absolute; top: 8px; left: 8px; z-index: 2; background: oklch(0.205 0.0719 253.9 / 0.78); color: var(--blanco); font-size: 12px; font-weight: 700; border-radius: 99px; padding: 3px 9px; }
+  /* En la galería, todas del mismo tamaño y la foto ENTERA (las hay verticales
+     y horizontales, casi mitad y mitad): nadie queda cortado en la miniatura. */
+  .galeria .marco .img { aspect-ratio: 1; background: var(--navy); }
+  .galeria:not(.con-marco) .marco .img { background: var(--color-neutral-50, #f3f5f8); }
+  .galeria .marco .img img { width: 100%; height: 100%; object-fit: contain; }
   .galeria .franja { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; padding: 6% 4% 7% !important; }
   .galeria .franja img { height: clamp(16px, 4.2vw, 24px); }
   .foto .pie { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; font-size: 13px; font-weight: 600; color: var(--teal-700); }
@@ -497,15 +505,18 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
   @media (min-width: 900px) { .fijo { display: none; } .pie-pag { padding-bottom: 28px; } }
 
   /* ── Visor ───────────────────────────────────────────────────────── */
-  .visor { border: 0; padding: 0; background: transparent; width: min(100% - 24px, 980px); max-height: calc(100svh - 24px); overflow: auto; border-radius: 22px; }
+  .visor { margin: auto; border: 0; padding: 0; background: transparent; width: min(100% - 24px, 980px); max-height: calc(100svh - 24px); overflow: auto; border-radius: 22px; }
   .visor::backdrop { background: oklch(0.205 0.0719 253.9 / 0.72); }
   .visor[open] .visor-caja { animation: entra 0.45s var(--ease); }
   .visor-caja { position: relative; background: var(--blanco); border-radius: 22px; display: grid; grid-template-columns: minmax(0, 1fr); color: var(--navy); }
   .visor-foto { background: var(--off); padding: 18px; display: grid; place-items: center; border-radius: 22px 22px 0 0; }
+  .marco-grande .img { aspect-ratio: var(--ar, 4 / 5); }
+  .marco-grande .img img { object-fit: contain; }
+  .marco-grande.ancha { width: min(100%, 520px); }
   .marco-grande { width: min(100%, 360px); border-radius: 10px; overflow: hidden; box-shadow: var(--sombra); }
   .marco-grande .franja img { height: clamp(18px, 4vw, 26px); }
   .marco-grande .franja .t b { font-size: 13px; }
-  .marco-grande .franja .t span { font-size: 11px; }
+  .marco-grande .franja .t span { font-size: 11px; white-space: normal; display: block; }
   .visor-lado { padding: 22px; display: grid; gap: 16px; align-content: start; }
   .visor-lado h3 { margin: 0; font-size: 1.35rem; letter-spacing: -0.015em; }
   .visor-lado p { margin: 4px 0 0; color: var(--suave); font-size: 14.5px; }
