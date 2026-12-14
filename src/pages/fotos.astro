@@ -1,0 +1,550 @@
+---
+import BaseLayout from "@layouts/BaseLayout.astro";
+import T from "@components/i18n/T.astro";
+import LanguageSwitch from "@components/i18n/LanguageSwitch";
+import { sitio } from "@config/curso.config";
+import { fotosEvento as F } from "@config/fotos-evento.config";
+import { resolverIdiomaServidor } from "@i18n/idioma";
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * /fotos — las fotos del evento
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * Galería abierta y numerada; cada quien busca la suya, la descarga CON EL
+ * MARCO (se compone en el navegador con un <canvas>, así que no hay que
+ * preparar dos versiones de cada foto) o sin él, y sigue los pasos para ganar
+ * su regalo. Textos y fotos en `src/config/fotos-evento.config.ts`.
+ *
+ * `noindex`: se comparte por enlace después del evento; no es para buscadores.
+ */
+export const prerender = false;
+
+const lang = resolverIdiomaServidor(Astro.url, Astro.request.headers.get("accept-language"));
+const LOGOS_BLANCO = { es: sitio.logoHorizontalBlanco, en: sitio.logoHorizontalBlancoEn } as const;
+const NOMBRE = { es: "Emprende180", en: "Entrepreneur180" } as const;
+
+const fotos = F.fotos.map((f, i) => ({ ...f, n: String(i + 1).padStart(2, "0") }));
+const collage = [fotos[0], fotos[3], fotos[1]].filter(Boolean);
+const vars = { evento: F.evento, descuento: F.descuento };
+
+/* Iconos de una línea, en el color del texto. */
+const IC = {
+  bajar: '<path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/>',
+  insta: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>',
+  arroba: '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
+  mensaje: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h8M8 13h5"/>',
+  regalo: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8S10.5 3 7.5 3a2.5 2.5 0 0 0 0 5H12zm0 0s1.5-5 4.5-5a2.5 2.5 0 0 1 0 5H12z"/>',
+  lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+};
+const iconosPasos = [IC.bajar, IC.insta, IC.arroba, IC.mensaje, IC.regalo];
+
+/* El marco en HTML (galería y collage); el de la descarga se dibuja igual. */
+const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
+---
+
+<BaseLayout titulo={F.titulo} descripcion={F.descripcion} noindex sinFlotantes>
+  <div class="fotos-pag">
+    <header class="portada">
+      <div class="fondo" aria-hidden="true"></div>
+      <svg class="arco" viewBox="0 0 600 320" aria-hidden="true">
+        <path class="arco-fondo" d="M20 300 A280 280 0 0 1 580 300"></path>
+        <path class="arco-linea" d="M20 300 A280 280 0 0 1 580 300" pathLength="1"></path>
+        <circle class="arco-punto" r="7" cx="580" cy="300"></circle>
+      </svg>
+      <span class="grados" aria-hidden="true">180°</span>
+
+      <div class="barra">
+        <a href="/" class="logo" aria-label={lang === "en" ? "Go to the home page" : "Ir al inicio"}>
+          {(["es", "en"] as const).map((l) => (
+            <img data-t={l} lang={l} src={LOGOS_BLANCO[l].src} width={LOGOS_BLANCO[l].w} height={LOGOS_BLANCO[l].h} alt={NOMBRE[l]} fetchpriority="high" />
+          ))}
+        </a>
+        <LanguageSwitch client:load lang={lang} tono="oscuro" />
+      </div>
+
+      <div class="portada-cuerpo">
+        <div class="izq">
+          <span class="fecha" data-e style="--i:0"><T v={F.fecha} /></span>
+          <h1 data-e style="--i:1"><T v={F.h1} vars={vars} resaltar /></h1>
+          <p class="lead" data-e style="--i:2"><T v={F.lead} /></p>
+          <div class="acciones" data-e style="--i:3">
+            <a class="btn btn-cta solo-escritorio" href="#galeria">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" set:html={IC.lupa}></svg>
+              <T v={F.buscar} />
+            </a>
+            <span class="chip-regalo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={IC.regalo}></svg>
+              <span><T v={F.regaloCorto} vars={vars} resaltar /></span>
+            </span>
+          </div>
+        </div>
+
+        <div class="collage" aria-hidden="true">
+          {collage.map((f, k) => (
+            <div class={`carta c${k + 1}`}>
+              <div class="flota">
+                <div class="marco con-marco">
+                  <div class="img"><img src={f.src} alt="" width={f.w} height={f.h} decoding="async" /></div>
+                  <div class="franja">
+                    <img src={sitio.logoHorizontalBlanco.src} alt="" width="573" height="120" />
+                    <div class="t"><b>{textosMarco.evento}</b><span>{textosMarco.fecha}</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+          <span class="burbuja b-tag">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" set:html={IC.arroba}></svg>
+            {F.instagram}
+          </span>
+          <span class="burbuja b-like">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3.2 5 6.6 5c2 0 3.4 1.1 4.2 2.4h2.4C14 6.1 15.4 5 17.4 5c3.4 0 5.6 3.4 4.2 6.7C19.5 16.4 12 21 12 21z"></path></svg>
+          </span>
+          <span class="burbuja b-bajar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" set:html={IC.bajar}></svg>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <main id="contenido">
+      <section class="seccion" id="galeria" aria-labelledby="h-galeria">
+        <div class="sec-cab">
+          <div>
+            <h2 id="h-galeria"><T v={F.galeria.titulo} /></h2>
+            <p><T v={F.galeria.texto} /></p>
+          </div>
+          <div class="control" role="group" aria-label={lang === "en" ? "Photo view" : "Vista de las fotos"}>
+            <button type="button" aria-pressed="true" data-marco="si"><T v={F.galeria.conMarco} /></button>
+            <button type="button" aria-pressed="false" data-marco="no"><T v={F.galeria.sinMarco} /></button>
+          </div>
+        </div>
+        <div class="herr">
+          <label class="busca">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" set:html={IC.lupa}></svg>
+            <input id="buscar" type="search" inputmode="numeric" autocomplete="off"
+              placeholder={F.galeria.buscar[lang]} data-ph-es={F.galeria.buscar.es} data-ph-en={F.galeria.buscar.en}
+              aria-label={F.galeria.buscar[lang]} />
+          </label>
+          <span class="cuenta" aria-live="polite">
+            <span data-t="es" lang="es" data-cuenta-es>{F.galeria.cuenta.es.replace("{n}", String(fotos.length)).replace("{total}", String(fotos.length))}</span>
+            <span data-t="en" lang="en" data-cuenta-en>{F.galeria.cuenta.en.replace("{n}", String(fotos.length)).replace("{total}", String(fotos.length))}</span>
+          </span>
+        </div>
+
+        <div class="galeria con-marco" id="lista">
+          {fotos.map((f) => (
+            <button class="foto" type="button" data-n={f.n} data-src={f.src} data-w={f.w} data-h={f.h}>
+              <span class="num">{f.n}</span>
+              <span class="marco">
+                <span class="img"><img src={f.src} alt="" width={f.w} height={f.h} loading="lazy" decoding="async" /></span>
+                <span class="franja"><img src={sitio.logoHorizontalBlanco.src} alt="" width="573" height="120" loading="lazy" /></span>
+              </span>
+              <span class="pie">
+                <T v={F.galeria.foto} vars={{ n: f.n }} />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={IC.bajar}></svg>
+              </span>
+            </button>
+          ))}
+        </div>
+        <p class="ninguna" hidden><T v={F.galeria.ninguna} /></p>
+      </section>
+
+      <section class="seccion ganar" id="ganar" aria-labelledby="h-ganar">
+        <h2 class="g-tit" id="h-ganar"><T v={F.ganar.titulo} /></h2>
+        <ol class="g-pasos">
+          {F.ganar.pasos.map((p, k) => (
+            <li class={k === F.ganar.pasos.length - 1 ? "g-final" : ""}>
+              <span class="g-ic" data-n={k + 1}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={iconosPasos[k]}></svg>
+              </span>
+              <b><T v={p.t} /></b>
+              <span class="g-d"><T v={p.d} vars={vars} resaltar /></span>
+            </li>
+          ))}
+        </ol>
+        <p class="g-nota"><T v={F.ganar.nota} /></p>
+      </section>
+
+      <footer class="pie-pag">
+        <span>© {new Date().getFullYear()} <T v={sitio.nombre} /></span>
+        <span><a href="/legal/privacidad">{lang === "en" ? "Privacy" : "Privacidad"}</a> · <a href="/legal/terminos">{lang === "en" ? "Terms" : "Términos"}</a></span>
+      </footer>
+    </main>
+
+    <div class="fijo"><a class="btn btn-cta btn-bloque" href="#galeria"><T v={F.buscar} /></a></div>
+
+    <dialog class="visor" id="visor" aria-labelledby="visor-t">
+      <div class="visor-caja">
+        <button class="cerrar" type="button" data-cerrar aria-label={F.visor.cerrar[lang]}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+        </button>
+        <div class="visor-foto">
+          <div class="marco con-marco marco-grande">
+            <div class="img"><img id="visor-img" src="" alt="" /></div>
+            <div class="franja">
+              <img src={sitio.logoHorizontalBlanco.src} alt="" width="573" height="120" />
+              <div class="t"><b>{textosMarco.evento}</b><span>{textosMarco.fecha} · @{F.instagram}</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="visor-lado">
+          <div>
+            <h3 id="visor-t">
+              <span data-t="es" lang="es">Foto <span data-visor-n></span></span>
+              <span data-t="en" lang="en">Photo <span data-visor-n></span></span>
+            </h3>
+            <p><T v={F.visor.texto} /></p>
+          </div>
+          <div class="fila-btn">
+            <button class="btn btn-cta btn-bloque" type="button" data-bajar="marco">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={IC.bajar}></svg>
+              <span class="txt-normal"><T v={F.visor.conMarco} /></span>
+              <span class="txt-cargando"><T v={F.visor.preparando} /></span>
+            </button>
+            <a class="btn btn-sec btn-bloque" id="bajar-original" href="" download><T v={F.visor.sinMarco} /></a>
+          </div>
+          <div class="etiqueta">
+            <code>@{F.instagram}</code>
+            <button type="button" data-copiar={`@${F.instagram}`}><T v={F.visor.copiar} /></button>
+          </div>
+          <ol class="mini-pasos">
+            {F.visor.pasos.map((p, k) => (
+              <li><b class="n">{k + 1}</b><span><T v={p} /></span></li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </dialog>
+
+    <div class="aviso" id="aviso" role="status"></div>
+  </div>
+</BaseLayout>
+
+<script define:vars={{ marcoTxt: { evento: F.nombreEnMarco, linea: `${F.fechaMarco} · @${F.instagram}` }, logo: sitio.logoHorizontalBlanco.src, copiado: F.visor.copiado }}>
+  const $ = (s) => document.querySelector(s);
+  const lista = $("#lista");
+  const fotos = [...lista.querySelectorAll(".foto")];
+  const idioma = () => (document.documentElement.lang === "en" ? "en" : "es");
+
+  /* Buscar por número. */
+  const input = $("#buscar");
+  const total = fotos.length;
+  input.addEventListener("input", () => {
+    const q = input.value.replace(/\D/g, "");
+    let n = 0;
+    for (const f of fotos) {
+      const si = !q || f.dataset.n.includes(q) || String(Number(f.dataset.n)) === q;
+      f.hidden = !si;
+      if (si) n++;
+    }
+    $("[data-cuenta-es]").textContent = `${n} de ${total} fotos`;
+    $("[data-cuenta-en]").textContent = `${n} of ${total} photos`;
+    $(".ninguna").hidden = n > 0;
+  });
+  /* El placeholder no es un nodo de texto: se cambia a mano con el idioma. */
+  new MutationObserver(() => { input.placeholder = input.dataset["ph" + (idioma() === "en" ? "En" : "Es")]; })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+
+  /* Con marco / sin marco. */
+  document.querySelectorAll("[data-marco]").forEach((b) =>
+    b.addEventListener("click", () => {
+      document.querySelectorAll("[data-marco]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      lista.classList.toggle("con-marco", b.dataset.marco === "si");
+    }),
+  );
+
+  /* El visor. */
+  const visor = $("#visor");
+  let actual = null;
+  lista.addEventListener("click", (e) => {
+    const b = e.target.closest(".foto");
+    if (!b) return;
+    actual = b.dataset;
+    $("#visor-img").src = actual.src;
+    document.querySelectorAll("[data-visor-n]").forEach((s) => (s.textContent = actual.n));
+    const a = $("#bajar-original");
+    a.href = actual.src;
+    a.download = `emprende180-foto-${actual.n}.${actual.src.split(".").pop()}`;
+    visor.showModal();
+  });
+  $("[data-cerrar]").addEventListener("click", () => visor.close());
+  visor.addEventListener("click", (e) => { if (e.target === visor) visor.close(); });
+
+  /* Aviso corto. */
+  let t;
+  const avisar = (m) => { const a = $("#aviso"); a.textContent = m; a.classList.add("ve"); clearTimeout(t); t = setTimeout(() => a.classList.remove("ve"), 2400); };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-copiar]");
+    if (!b) return;
+    navigator.clipboard?.writeText(b.dataset.copiar).then(() => avisar(copiado[idioma()]), () => {});
+  });
+
+  /* LA DESCARGA CON MARCO: se dibuja en un canvas con las mismas medidas que
+     se ven en pantalla (foto 4:5, filo turquesa, franja navy con logo, nombre
+     del evento, fecha y la cuenta). Sale un JPG de 1080 px de ancho. */
+  const cargar = (src) => new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = src; });
+  async function conMarco(src) {
+    const W = 1080, P = 38, FW = W - P * 2, FH = Math.round(FW * 5 / 4), BANDA = 176, H = P + FH + BANDA;
+    const [foto, logoImg] = await Promise.all([cargar(src), cargar(logo)]);
+    await document.fonts.load('700 34px "Montserrat Variable"').catch(() => {});
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const x = c.getContext("2d");
+    if (!x.roundRect) x.roundRect = function (a, b, w, h) { this.rect(a, b, w, h); };
+    x.fillStyle = "#0D2B4D"; x.fillRect(0, 0, W, H);
+    // La foto, recortada al centro para llenar el 4:5.
+    const r = Math.max(FW / foto.width, FH / foto.height);
+    const sw = FW / r, sh = FH / r;
+    x.save();
+    x.beginPath(); x.roundRect(P, P, FW, FH, [10, 10, 0, 0]); x.clip();
+    x.drawImage(foto, (foto.width - sw) / 2, (foto.height - sh) / 2, sw, sh, P, P, FW, FH);
+    x.restore();
+    x.strokeStyle = "#11A79D"; x.lineWidth = 5;
+    x.beginPath(); x.roundRect(P + 2.5, P + 2.5, FW - 5, FH - 5, [8, 8, 0, 0]); x.stroke();
+    // La franja: logo a la izquierda, textos a la derecha.
+    const lh = 64, lw = logoImg.width * (lh / logoImg.height), cy = P + FH + BANDA / 2;
+    x.drawImage(logoImg, P + 6, cy - lh / 2, lw, lh);
+    x.textAlign = "right"; x.textBaseline = "alphabetic";
+    x.fillStyle = "#FFFFFF"; x.font = '700 36px "Montserrat Variable", Montserrat, sans-serif';
+    x.fillText(marcoTxt.evento, W - P - 6, cy - 4, W - P * 2 - lw - 40);
+    x.fillStyle = "#A7E1DA"; x.font = '500 26px "Montserrat Variable", Montserrat, sans-serif';
+    x.fillText(marcoTxt.linea, W - P - 6, cy + 34, W - P * 2 - lw - 40);
+    return new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.92));
+  }
+  const btnMarco = $("[data-bajar='marco']");
+  btnMarco.addEventListener("click", async () => {
+    if (!actual || btnMarco.dataset.cargando) return;
+    btnMarco.dataset.cargando = "1";
+    try {
+      const blob = await conMarco(actual.src);
+      const nombre = `emprende180-foto-${actual.n}.jpg`;
+      const archivo = new File([blob], nombre, { type: "image/jpeg" });
+      // En el celular, el menú de compartir deja guardarla en Fotos o subirla directo.
+      if (navigator.canShare?.({ files: [archivo] }) && matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({ files: [archivo] }).catch(() => {});
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = Object.assign(document.createElement("a"), { href: url, download: nombre });
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+    } catch {
+      avisar(idioma() === "en" ? "We couldn't prepare the photo. Try again." : "No se pudo preparar la foto. Inténtalo otra vez.");
+    } finally {
+      delete btnMarco.dataset.cargando;
+    }
+  });
+
+  /* Al bajar: fotos y pasos entran escalonados. Si no hay JS, se ven igual. */
+  document.documentElement.classList.add("con-revela");
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("ve"); io.unobserve(e.target); } }), { threshold: 0.12 });
+  document.querySelectorAll(".foto, .g-pasos li").forEach((el, k) => {
+    el.classList.add("revela");
+    el.style.setProperty("--d", el.matches(".foto") ? k % 5 : [...el.parentNode.children].indexOf(el));
+    io.observe(el);
+  });
+</script>
+
+<style>
+  .fotos-pag {
+    --navy: var(--color-primary-900);
+    --navy-950: var(--color-primary-950);
+    --navy-700: var(--color-primary-700);
+    --teal: var(--color-secondary-500);
+    --teal-600: var(--color-secondary-600);
+    --teal-700: var(--color-secondary-700);
+    --teal-200: var(--color-secondary-200);
+    --teal-50: var(--color-secondary-50);
+    --off: var(--color-neutral-100);
+    --linea: var(--color-neutral-200);
+    --linea-fuerte: var(--color-neutral-400);
+    --suave: var(--color-neutral-600);
+    --blanco: var(--color-neutral-0);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --sombra: 0 1px 2px oklch(0.287 0.0718 253.9 / 0.06), 0 14px 34px -18px oklch(0.287 0.0718 253.9 / 0.35);
+    --pad: var(--gutter-page, clamp(20px, 4.4vw, 58px));
+    background: var(--off);
+    color: var(--navy);
+    min-height: 100svh;
+  }
+  .fotos-pag :global(mark) { border-radius: 4px; }
+
+  /* ── Portada ─────────────────────────────────────────────────────── */
+  .portada { position: relative; overflow: hidden; isolation: isolate; background: var(--navy); color: var(--blanco); padding: 0 var(--pad) clamp(48px, 7vw, 96px); }
+  .fondo { position: absolute; inset: 0; z-index: -2; background: radial-gradient(60% 70% at 85% 45%, oklch(0.4 0.09 215 / 0.55), transparent 70%), radial-gradient(50% 60% at 10% 100%, oklch(0.36 0.08 200 / 0.45), transparent 70%); }
+  .arco { position: absolute; z-index: -1; width: min(980px, 120vw); right: -18%; bottom: -12%; pointer-events: none; }
+  .arco path { fill: none; stroke-linecap: round; }
+  .arco-fondo { stroke: oklch(1 0 0 / 0.06); stroke-width: 2; stroke-dasharray: 4 10; }
+  .arco-linea { stroke: var(--teal); stroke-width: 3; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0.55; animation: dibuja 2.4s 0.5s var(--ease) forwards; }
+  .arco-punto { fill: var(--teal-200); opacity: 0; animation: aparece 0.4s 2.6s var(--ease) forwards; }
+  .grados { position: absolute; z-index: -1; right: 3%; top: 14%; font-size: clamp(6rem, 18vw, 15rem); font-weight: 800; letter-spacing: -0.06em; line-height: 1; color: transparent; -webkit-text-stroke: 1.5px oklch(1 0 0 / 0.07); pointer-events: none; display: none; }
+  .barra { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; }
+  .logo img { height: 40px; width: auto; }
+  .portada-cuerpo { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); padding-top: clamp(16px, 4vw, 40px); }
+  .fecha { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--teal-200); font-weight: 600; }
+  .fecha::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+  h1 { margin: 10px 0 14px; font-size: clamp(2.1rem, 5.6vw, 4rem); line-height: 1.05; letter-spacing: -0.025em; font-weight: 800; max-width: 16ch; text-wrap: balance; }
+  .lead { margin: 0; font-size: clamp(1rem, 1.6vw, 1.15rem); color: oklch(0.88 0.02 253.9); max-width: 46ch; line-height: 1.65; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 26px; }
+  .chip-regalo { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 18px 6px 14px; border-radius: 99px; background: oklch(1 0 0 / 0.08); border: 1px solid oklch(1 0 0 / 0.16); font-size: 14.5px; font-weight: 600; }
+  .chip-regalo svg { width: 22px; height: 22px; color: var(--teal-200); flex: none; }
+  .btn.solo-escritorio { display: none; }
+  [data-e] { opacity: 0; animation: entra 0.9s calc(var(--i) * 0.12s + 0.1s) var(--ease) forwards; }
+
+  /* El marco: foto 4:5 con filo turquesa y franja navy con el logo. */
+  .marco { display: block; position: relative; background: var(--navy); }
+  .marco .img { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--linea); }
+  .marco .img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease); }
+  .marco .franja { display: none; }
+  .con-marco .marco, .marco.con-marco { padding: 3.5% 3.5% 0; }
+  .con-marco .marco .img, .marco.con-marco .img { border-radius: 6px 6px 0 0; outline: 2px solid var(--teal); outline-offset: -2px; }
+  .con-marco .marco .franja, .marco.con-marco .franja { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6%; padding: 6% 3% 7%; color: var(--blanco); }
+  .franja img { height: clamp(14px, 2.4vw, 26px); width: auto; }
+  .franja .t { text-align: right; line-height: 1.2; min-width: 0; }
+  .franja .t b { display: block; font-size: clamp(9px, 1.3vw, 13px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .franja .t span { font-size: clamp(8px, 1.1vw, 11px); color: var(--teal-200); white-space: nowrap; }
+
+  .collage { position: relative; width: 100%; max-width: 560px; justify-self: center; aspect-ratio: 1 / 0.95; }
+  .carta { position: absolute; width: 50%; opacity: 0; transform: rotate(var(--r)); animation: cae 1.1s var(--ease) forwards; }
+  .carta .flota { animation: flota 6s ease-in-out infinite; }
+  .carta .marco { border-radius: 10px; overflow: hidden; box-shadow: 0 30px 50px -24px oklch(0.1 0.05 253.9 / 0.8), 0 0 0 1px oklch(1 0 0 / 0.08); }
+  .c1 { left: 2%; top: 14%; --r: -11deg; animation-delay: 0.35s; z-index: 1; }
+  .c2 { right: 0; top: 4%; --r: 9deg; animation-delay: 0.5s; z-index: 2; }
+  .c2 .flota { animation-delay: -2s; }
+  .c3 { left: 25%; top: 22%; width: 54%; --r: -2deg; animation-delay: 0.7s; z-index: 3; }
+  .c3 .flota { animation-delay: -4s; }
+  .burbuja { position: absolute; z-index: 4; opacity: 0; animation: pop 0.6s var(--ease) forwards, flota 5s ease-in-out infinite; }
+  .b-tag { left: -2%; bottom: 16%; display: inline-flex; align-items: center; gap: 6px; background: var(--blanco); color: var(--navy); font-size: 13px; font-weight: 700; padding: 9px 14px 9px 10px; border-radius: 99px; box-shadow: var(--sombra); animation-delay: 1.3s, 1.9s; }
+  .b-tag svg { width: 18px; height: 18px; color: var(--teal-600); }
+  .b-like { right: 4%; bottom: 22%; width: 50px; height: 50px; border-radius: 50%; background: oklch(0.63 0.2 15); color: var(--blanco); display: grid; place-items: center; box-shadow: 0 14px 24px -12px oklch(0.63 0.2 15); animation-delay: 1.5s, 2.3s; }
+  .b-like svg { width: 24px; height: 24px; }
+  .b-bajar { right: 12%; top: 0; width: 46px; height: 46px; border-radius: 50%; background: var(--teal); color: var(--navy-950); display: grid; place-items: center; animation-delay: 1.7s, 2.6s; }
+  .b-bajar svg { width: 22px; height: 22px; }
+
+  @media (min-width: 900px) {
+    .grados { display: block; }
+    .btn.solo-escritorio { display: inline-flex; }
+    .portada-cuerpo { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; column-gap: 40px; min-height: min(560px, calc(100svh - 160px)); }
+    .collage { aspect-ratio: auto; height: 500px; }
+  }
+
+  /* ── Botones ─────────────────────────────────────────────────────── */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 99px; border: 0; font-weight: 700; font-size: 15px; cursor: pointer; text-decoration: none; transition: background 0.2s var(--ease), border-color 0.2s var(--ease); }
+  .btn svg { width: 18px; height: 18px; flex: none; }
+  .btn-cta { background: var(--color-cta); color: var(--blanco); box-shadow: 0 10px 22px -12px var(--color-cta); }
+  .btn-cta:hover { background: var(--color-cta-hover); }
+  .btn-sec { background: var(--blanco); color: var(--navy); border: 1.5px solid var(--linea-fuerte); }
+  .btn-sec:hover { border-color: var(--navy); }
+  .btn-bloque { width: 100%; }
+  .btn:focus-visible, .foto:focus-visible, .control button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+
+  /* ── Galería ─────────────────────────────────────────────────────── */
+  .seccion { padding: clamp(36px, 5vw, 64px) var(--pad); }
+  .sec-cab { display: flex; justify-content: space-between; align-items: end; gap: 16px 24px; flex-wrap: wrap; margin-bottom: 20px; }
+  .sec-cab h2, .g-tit { margin: 0; font-size: clamp(1.5rem, 3vw, 2.1rem); letter-spacing: -0.02em; line-height: 1.15; font-weight: 800; }
+  .sec-cab p { margin: 6px 0 0; color: var(--suave); max-width: 52ch; }
+  .control { display: inline-flex; background: var(--blanco); border: 1px solid var(--linea); border-radius: 99px; padding: 4px; }
+  .control button { border: 0; background: transparent; padding: 9px 16px; border-radius: 99px; font-size: 14px; font-weight: 600; color: var(--suave); cursor: pointer; min-height: 40px; }
+  .control button[aria-pressed="true"] { background: var(--navy); color: var(--blanco); }
+  .herr { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+  .busca { display: flex; gap: 10px; align-items: center; background: var(--blanco); border: 1px solid var(--linea-fuerte); border-radius: 12px; padding: 0 14px; min-height: 48px; width: min(100%, 22rem); }
+  .busca:focus-within { outline: 3px solid var(--teal-200); border-color: var(--teal-600); }
+  .busca input { border: 0; outline: 0; flex: 1; min-width: 0; font-size: 16px; background: transparent; color: var(--navy); }
+  .busca svg { width: 18px; height: 18px; color: var(--suave); flex: none; }
+  .cuenta { font-size: 13.5px; color: var(--suave); margin-left: auto; }
+  .galeria { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (min-width: 640px) { .galeria { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1000px) { .galeria { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; } }
+  .foto { position: relative; display: block; border: 0; padding: 0; background: var(--blanco); border-radius: 14px; overflow: hidden; cursor: pointer; text-align: left; box-shadow: var(--sombra); color: inherit; font: inherit; }
+  .foto[hidden] { display: none; }
+  .foto:hover .img img { transform: scale(1.04); }
+  .foto .num { position: absolute; top: 8px; left: 8px; z-index: 2; background: oklch(0.205 0.0719 253.9 / 0.78); color: var(--blanco); font-size: 12px; font-weight: 700; border-radius: 99px; padding: 3px 9px; }
+  .galeria .franja { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; padding: 6% 4% 7% !important; }
+  .galeria .franja img { height: clamp(16px, 4.2vw, 24px); }
+  .foto .pie { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; font-size: 13px; font-weight: 600; color: var(--teal-700); }
+  .foto .pie svg { width: 18px; height: 18px; }
+  .ninguna { margin: 20px 0 0; color: var(--suave); }
+
+  /* ── Cómo ganas tu regalo ────────────────────────────────────────── */
+  .ganar { background: var(--blanco); border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
+  .g-tit { margin-bottom: 28px; text-align: center; }
+  .g-pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
+  .g-pasos li { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 16px; align-items: center; }
+  .g-pasos li > b, .g-pasos .g-d { grid-column: 2; }
+  .g-ic { grid-row: 1 / span 2; position: relative; width: 64px; height: 64px; border-radius: 50%; background: var(--teal-50); border: 2px solid var(--teal-200); color: var(--teal-700); display: grid; place-items: center; }
+  .g-ic::after { content: attr(data-n); position: absolute; top: -4px; right: -4px; width: 24px; height: 24px; border-radius: 50%; background: var(--navy); color: var(--blanco); font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+  .g-ic svg { width: 28px; height: 28px; }
+  .g-pasos b { font-size: 16px; align-self: end; }
+  .g-d { font-size: 14px; color: var(--suave); align-self: start; line-height: 1.45; }
+  .g-final .g-ic { background: var(--teal); border-color: var(--teal); color: var(--blanco); }
+  .g-nota { margin: 26px auto 0; text-align: center; font-size: 14px; color: var(--suave); max-width: 52ch; }
+  @media (min-width: 900px) {
+    .g-pasos { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
+    .g-pasos li { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; row-gap: 6px; align-items: start; align-content: start; }
+    .g-pasos li > b, .g-pasos .g-d { grid-column: 1; align-self: start; }
+    .g-ic { grid-row: auto; width: 84px; height: 84px; margin-bottom: 8px; }
+    .g-ic svg { width: 34px; height: 34px; }
+    .g-pasos li:not(:last-child)::before { content: ""; position: absolute; top: 42px; left: calc(50% + 54px); right: calc(-50% + 54px); border-top: 2px dashed var(--teal-200); transform: scaleX(0); transform-origin: left; transition: transform 0.6s var(--ease); transition-delay: calc(var(--d, 0) * 120ms + 300ms); }
+    :global(html:not(.con-revela)) .g-pasos li::before, .g-pasos li.ve::before { transform: scaleX(1); }
+  }
+  .g-final.ve .g-ic { animation: late 1.6s 0.9s ease-in-out 2; }
+
+  .pie-pag { padding: 28px var(--pad) 96px; display: flex; flex-wrap: wrap; gap: 10px 22px; justify-content: space-between; font-size: 13.5px; color: var(--suave); }
+  .pie-pag a { color: var(--suave); }
+  .fijo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 10px var(--pad) calc(10px + env(safe-area-inset-bottom)); background: oklch(0.995 0.002 253.9 / 0.94); border-top: 1px solid var(--linea); }
+  @media (min-width: 900px) { .fijo { display: none; } .pie-pag { padding-bottom: 28px; } }
+
+  /* ── Visor ───────────────────────────────────────────────────────── */
+  .visor { border: 0; padding: 0; background: transparent; width: min(100% - 24px, 980px); max-height: calc(100svh - 24px); overflow: auto; border-radius: 22px; }
+  .visor::backdrop { background: oklch(0.205 0.0719 253.9 / 0.72); }
+  .visor[open] .visor-caja { animation: entra 0.45s var(--ease); }
+  .visor-caja { position: relative; background: var(--blanco); border-radius: 22px; display: grid; grid-template-columns: minmax(0, 1fr); color: var(--navy); }
+  .visor-foto { background: var(--off); padding: 18px; display: grid; place-items: center; border-radius: 22px 22px 0 0; }
+  .marco-grande { width: min(100%, 360px); border-radius: 10px; overflow: hidden; box-shadow: var(--sombra); }
+  .marco-grande .franja img { height: clamp(18px, 4vw, 26px); }
+  .marco-grande .franja .t b { font-size: 13px; }
+  .marco-grande .franja .t span { font-size: 11px; }
+  .visor-lado { padding: 22px; display: grid; gap: 16px; align-content: start; }
+  .visor-lado h3 { margin: 0; font-size: 1.35rem; letter-spacing: -0.015em; }
+  .visor-lado p { margin: 4px 0 0; color: var(--suave); font-size: 14.5px; }
+  .cerrar { position: absolute; top: 12px; right: 12px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--blanco); box-shadow: var(--sombra); cursor: pointer; color: var(--navy); display: grid; place-items: center; }
+  .fila-btn { display: grid; gap: 10px; }
+  .txt-cargando { display: none; }
+  [data-cargando] .txt-normal { display: none; }
+  [data-cargando] .txt-cargando { display: inline; }
+  .etiqueta { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--teal-50); border: 1px solid var(--teal-200); border-radius: 12px; padding: 10px 12px 10px 14px; }
+  .etiqueta code { font-family: inherit; font-weight: 800; font-size: 15px; color: var(--teal-700); }
+  .etiqueta button { border: 0; background: var(--blanco); border-radius: 99px; padding: 8px 14px; font-weight: 700; font-size: 13px; color: var(--navy); cursor: pointer; min-height: 36px; }
+  .mini-pasos { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; }
+  .mini-pasos li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; }
+  .mini-pasos .n { width: 24px; height: 24px; border-radius: 50%; background: var(--navy); color: var(--blanco); display: grid; place-items: center; font-size: 12px; }
+  @media (min-width: 820px) {
+    .visor-caja { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+    .visor-foto { padding: 28px; border-radius: 22px 0 0 22px; }
+    .visor-lado { padding: 32px 28px; }
+  }
+  .aviso { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--navy); color: var(--blanco); padding: 12px 18px; border-radius: 99px; font-size: 14px; font-weight: 600; transition: opacity 0.35s var(--ease), transform 0.35s var(--ease); z-index: 60; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+  .aviso:global(.ve) { opacity: 1; transform: translateX(-50%); }
+
+  /* ── Al bajar ────────────────────────────────────────────────────── */
+  :global(.con-revela) .fotos-pag :global(.revela) { opacity: 0; transform: translateY(24px); transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); transition-delay: calc(var(--d, 0) * 60ms); }
+  :global(.con-revela) .fotos-pag :global(.revela.ve) { opacity: 1; transform: none; }
+
+  @keyframes dibuja { to { stroke-dashoffset: 0; } }
+  @keyframes aparece { to { opacity: 1; } }
+  @keyframes entra { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  @keyframes cae { from { opacity: 0; transform: translateY(60px) rotate(calc(var(--r) * 2.4)) scale(0.92); } to { opacity: 1; transform: rotate(var(--r)); } }
+  @keyframes flota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  @keyframes pop { from { opacity: 0; scale: 0.4; } to { opacity: 1; scale: 1; } }
+  @keyframes late { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); box-shadow: 0 0 0 10px oklch(0.657 0.1122 187.2 / 0.18); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-e], .carta, .burbuja, .arco-punto { opacity: 1; animation: none; }
+    .carta .flota { animation: none; }
+    .arco-linea { animation: none; stroke-dashoffset: 0; }
+    .g-final.ve .g-ic { animation: none; }
+    :global(.con-revela) .fotos-pag :global(.revela) { opacity: 1; transform: none; transition: none; }
+  }
+</style>
