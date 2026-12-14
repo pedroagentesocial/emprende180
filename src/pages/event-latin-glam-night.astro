@@ -48,7 +48,15 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
 <BaseLayout titulo={F.titulo} descripcion={F.descripcion} noindex sinFlotantes>
   <div class="fotos-pag">
     <header class="portada">
-      <div class="fondo" aria-hidden="true"></div>
+      {/* Foto de fondo de la portada (pedida el 14-12-2026): el grupo frente al
+          backdrop de Emprende180. Velo navy encima para que el título se lea. */}
+      <div class="fondo" aria-hidden="true">
+        <img
+          src="/fotos-evento/portada-1200.webp"
+          srcset="/fotos-evento/portada-800.webp 800w, /fotos-evento/portada-1200.webp 1200w, /fotos-evento/portada-2000.webp 2000w"
+          sizes="100vw" width="2000" height="1436" alt="" fetchpriority="high" decoding="async"
+        />
+      </div>
       <svg class="arco" viewBox="0 0 600 320" aria-hidden="true">
         <path class="arco-fondo" d="M20 300 A280 280 0 0 1 580 300"></path>
         <path class="arco-linea" d="M20 300 A280 280 0 0 1 580 300" pathLength="1"></path>
@@ -458,7 +466,16 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
 
   /* ── Portada ─────────────────────────────────────────────────────── */
   .portada { position: relative; overflow: hidden; isolation: isolate; background: var(--navy); color: var(--blanco); padding: 0 var(--pad) clamp(48px, 7vw, 96px); }
-  .fondo { position: absolute; inset: 0; z-index: -2; background: radial-gradient(60% 70% at 85% 45%, oklch(0.4 0.09 215 / 0.55), transparent 70%), radial-gradient(50% 60% at 10% 100%, oklch(0.36 0.08 200 / 0.45), transparent 70%); }
+  .fondo { position: absolute; inset: 0; z-index: -2; }
+  .fondo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
+  /* El velo: en celular navy fuerte arriba (logo, título y texto) y más claro
+     abajo, donde quedan las fotos flotantes. */
+  .fondo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, oklch(0.24 0.06 253.9 / 0.9) 0%, oklch(0.24 0.06 253.9 / 0.78) 50%, oklch(0.24 0.06 253.9 / 0.55) 100%); }
+  @media (min-width: 900px) {
+    /* En escritorio el texto va a la izquierda: velo fuerte ahí, más claro a
+       la derecha, y una franja oscura arriba para la barra (logo y ES/EN). */
+    .fondo::after { background: linear-gradient(180deg, oklch(0.24 0.06 253.9 / 0.55) 0%, transparent 22%), linear-gradient(90deg, oklch(0.24 0.06 253.9 / 0.92) 0%, oklch(0.24 0.06 253.9 / 0.78) 42%, oklch(0.24 0.06 253.9 / 0.6) 72%, oklch(0.24 0.06 253.9 / 0.62) 100%); }
+  }
   .arco { position: absolute; z-index: -1; width: min(980px, 120vw); right: -18%; bottom: -12%; pointer-events: none; }
   .arco path { fill: none; stroke-linecap: round; }
   .arco-fondo { stroke: oklch(1 0 0 / 0.06); stroke-width: 2; stroke-dasharray: 4 10; }
