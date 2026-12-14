@@ -41,6 +41,8 @@ export const eventos = [
     } satisfies Txt,
     fotos: 613,
     href: "/event-latin-glam-night",
-    portada: { src: "/fotos-evento/g/119.jpg", ancho: 1034, alto: 1440 },
+    /* La foto del grupo frente al backdrop (14-12-2026), la misma del fondo
+       de la portada del evento. */
+    portada: { src: "/fotos-evento/portada-1200.webp", srcset: "/fotos-evento/portada-800.webp 800w, /fotos-evento/portada-1200.webp 1200w, /fotos-evento/portada-2000.webp 2000w", ancho: 2000, alto: 1436, posicion: "45% 40%" },
   },
 ] as const;

@@ -45,17 +45,20 @@ const tituloPagina = construirTxt((l) => `${E.tituloSeo[l]} · ${sitio.nombre[l]
             <Reveal delay={0.08 * i}>
               <a
                 href={ev.href}
-                class="evento group grid overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_30px_60px_-40px_rgb(13_43_77/0.45)] transition-shadow duration-300 hover:shadow-[0_34px_70px_-36px_rgb(13_43_77/0.55)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+                class="evento group grid overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_30px_60px_-40px_rgb(13_43_77/0.45)] transition-shadow duration-300 hover:shadow-[0_34px_70px_-36px_rgb(13_43_77/0.55)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus md:grid-cols-[minmax(0,6fr)_minmax(0,6fr)]"
               >
                 <div class="relative overflow-hidden bg-primary-900">
                   <img
                     src={ev.portada.src}
+                    srcset={ev.portada.srcset}
+                    sizes="(min-width: 768px) 42vw, 100vw"
                     width={ev.portada.ancho}
                     height={ev.portada.alto}
                     alt=""
                     loading={i === 0 ? "eager" : "lazy"}
                     decoding="async"
-                    class="h-72 w-full object-cover object-[center_30%] transition-transform duration-700 ease-out-soft group-hover:scale-[1.03] sm:h-96 md:h-full md:min-h-[26rem]"
+                    style={`object-position: ${ev.portada.posicion}`}
+                    class="h-72 w-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-[1.03] sm:h-96 md:h-full md:min-h-[26rem]"
                   />
                   <span class="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[0.8125rem] font-bold text-primary-900">
                     {ev.fotos} <T v={{ es: "fotos", en: "photos" }} />
