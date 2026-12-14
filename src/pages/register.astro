@@ -332,6 +332,9 @@ const etiquetaVideo = { es: "Video: así funciona Emprende180", en: "Video: how 
     line-height: 1.08;
     letter-spacing: -0.025em;
     text-wrap: balance;
+    /* Seguro: una palabra más ancha que su columna se parte en vez de
+       meterse debajo del formulario. */
+    overflow-wrap: break-word;
   }
   .sub {
     margin-top: 0.9rem;
@@ -417,6 +420,13 @@ const etiquetaVideo = { es: "Video: así funciona Emprende180", en: "Video: how 
     }
     .titulo {
       font-size: clamp(2.5rem, 3.6vw, 3.25rem);
+    }
+    /* ⚠️ EN INGLÉS EL TÍTULO ES MÁS CHICO (14-12-2026). "Entrepreneur180" es
+       una sola palabra de ~8.5 veces el tamaño de la letra: a 52 px medía
+       unos 440 px en una columna de 384 (24rem) y se metía debajo del
+       formulario. A 44 px como máximo cabe. */
+    :global(html[lang="en"]) .titulo {
+      font-size: clamp(2.25rem, 3vw, 2.75rem);
     }
     .sub {
       margin-top: 1.25rem;
