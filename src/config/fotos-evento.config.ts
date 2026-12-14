@@ -19,7 +19,9 @@ import medidas from "./fotos-evento.medidas.json";
  *
  * LAS FOTOS: 613, de la carpeta de Drive "Evento influencer emprende180"
  * (14-12-2026). Están en `public/fotos-evento/`: `g/NNN.jpg` (1440 px, la que
- * se descarga) y `m/NNN.webp` (520 px, la miniatura), numeradas 001… en el
+ * se ve en grande), `m/NNN.webp` (520 px, la miniatura) y `o/NNN.jpg` (LA
+ * ORIGINAL de la cámara, hasta 5081 px, sin recomprimir; solo se le quitaron
+ * los datos EXIF/XMP), numeradas 001… en el
  * orden de sus nombres de archivo, sin datos EXIF. Sus medidas van en
  * `fotos-evento.medidas.json` ([ancho, alto] por foto, en el mismo orden).
  *
@@ -96,6 +98,14 @@ export const fotosEvento = {
       en: "Press and hold the photo and choose “Save to Photos” or “Download image”.",
     } satisfies Txt,
     listo: { es: "Listo", en: "Done" } satisfies Txt,
+    /* Calidad de la descarga (14-12-2026: "se bajó la resolución"). Las tres
+       salen de la misma foto; cambia el tamaño en píxeles. */
+    calidad: { es: "Calidad de la descarga", en: "Download quality" } satisfies Txt,
+    calidades: [
+      { id: "redes", t: { es: "Para redes", en: "For social" }, d: { es: "Ligera", en: "Light" } },
+      { id: "alta", t: { es: "Alta", en: "High" }, d: { es: "Recomendada", en: "Recommended" } },
+      { id: "maxima", t: { es: "Máxima", en: "Maximum" }, d: { es: "Original", en: "Original" } },
+    ] satisfies { id: string; t: Txt; d: Txt }[],
     copiar: { es: "Copiar", en: "Copy" } satisfies Txt,
     copiado: { es: "Copiado", en: "Copied" } satisfies Txt,
     cerrar: { es: "Cerrar", en: "Close" } satisfies Txt,
@@ -124,6 +134,6 @@ export const fotosEvento = {
 
   fotos: medidas.map(([w, h], i) => {
     const n = String(i + 1).padStart(3, "0");
-    return { n, src: `/fotos-evento/g/${n}.jpg`, mini: `/fotos-evento/m/${n}.webp`, w, h };
+    return { n, src: `/fotos-evento/g/${n}.jpg`, mini: `/fotos-evento/m/${n}.webp`, orig: `/fotos-evento/o/${n}.jpg`, w, h };
   }),
 } as const;

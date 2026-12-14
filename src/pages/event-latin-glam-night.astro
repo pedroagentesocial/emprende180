@@ -146,7 +146,7 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
 
         <div class="galeria con-marco" id="lista">
           {fotos.map((f) => (
-            <button class="foto" type="button" data-n={f.n} data-src={f.src} data-w={f.w} data-h={f.h} aria-label={`Foto ${f.n}`}>
+            <button class="foto" type="button" data-n={f.n} data-src={f.src} data-orig={f.orig} data-w={f.w} data-h={f.h} aria-label={`Foto ${f.n}`}>
               <span class="num">{f.n}</span>
               <span class="marco">
                 <span class="img"><img src={f.mini} alt="" width={f.w} height={f.h} loading="lazy" decoding="async" /></span>
@@ -208,6 +208,15 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
             </h3>
             <p><T v={F.visor.texto} /></p>
           </div>
+          <fieldset class="calidad">
+            <legend><T v={F.visor.calidad} /></legend>
+            {F.visor.calidades.map((c) => (
+              <label>
+                <input type="radio" name="calidad" value={c.id} checked={c.id === "alta"} />
+                <span><b><T v={c.t} /></b><small><T v={c.d} /></small></span>
+              </label>
+            ))}
+          </fieldset>
           <div class="fila-btn">
             <button class="btn btn-cta btn-bloque" type="button" data-bajar="marco">
               <svg class="solo-pc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={IC.bajar}></svg>
@@ -305,12 +314,12 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
 
   /* LA DESCARGA CON MARCO: se dibuja en un canvas con las mismas medidas que
      se ven en pantalla (la foto entera con su forma, filo turquesa, franja
-     navy con logo, nombre del evento, fecha y la cuenta). Sale un JPG de
-     1080 px de ancho si la foto es vertical y de 1440 si es horizontal. */
+     navy con logo, nombre del evento, fecha y la cuenta). El ancho depende
+     de la calidad elegida (ver CALIDADES); todo lo demás escala con él. */
   const cargar = (src) => new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = src; });
-  async function conMarco(src) {
+  async function conMarco(src, anchos) {
     const [foto, logoImg] = await Promise.all([cargar(src), cargar(logo)]);
-    const W = foto.width > foto.height ? 1440 : 1080, k = W / 1080;
+    const W = foto.width > foto.height ? anchos[1] : anchos[0], k = W / 1080;
     const P = Math.round(38 * k), FW = W - P * 2, FH = Math.round(FW * foto.height / foto.width), BANDA = Math.round(176 * k), H = P + FH + BANDA;
     await document.fonts.load('700 34px "Montserrat Variable"').catch(() => {});
     const c = document.createElement("canvas");
@@ -345,12 +354,33 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
   if (comparte) document.documentElement.classList.add("comparte");
   const botones = { marco: $("[data-bajar='marco']"), original: $("[data-bajar='original']") };
   let listos = {}, turno = 0;
+  /* Las tres calidades. `anchos` = [si es vertical, si es horizontal].
+     ⚠️ "Máxima" con marco NO usa el ancho original (5081 px): un canvas así
+     pasa de 16 millones de píxeles, el límite de Safari en iPhone, y la foto
+     saldría en blanco. 3840 px de lado largo queda por debajo. */
+  const CALIDADES = {
+    redes: { fuente: "src", anchos: [1080, 1440], sufijo: "" },
+    alta: { fuente: "orig", anchos: [2160, 2880], sufijo: "-alta" },
+    maxima: { fuente: "orig", anchos: [2880, 3840], sufijo: "-maxima", tal: true },
+  };
+  const calidad = () => document.querySelector("input[name='calidad']:checked")?.value || "alta";
+  const bajar = (src) => fetch(src).then((r) => { if (!r.ok) throw new Error(); return r.blob(); });
+  /* Sin marco en "Alta": la original reducida a 2160/2880 px en el navegador. */
+  async function reducida(src, anchos) {
+    const foto = await cargar(src);
+    const W = Math.min(foto.width, foto.width > foto.height ? anchos[1] : anchos[0]), H = Math.round(W * foto.height / foto.width);
+    const c = Object.assign(document.createElement("canvas"), { width: W, height: H });
+    c.getContext("2d").drawImage(foto, 0, 0, W, H);
+    return new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.92));
+  }
+  document.querySelectorAll("input[name='calidad']").forEach((r) => r.addEventListener("change", () => actual && preparar(actual)));
   function preparar(d) {
     const mio = ++turno;
     listos = {};
+    const q = CALIDADES[calidad()], src = q.fuente === "orig" ? d.orig : d.src;
     const trabajos = {
-      marco: () => conMarco(d.src).then((b) => [b, `latin-glam-night-${d.n}-emprende180.jpg`]),
-      original: () => fetch(d.src).then((r) => { if (!r.ok) throw new Error(); return r.blob(); }).then((b) => [b, `latin-glam-night-${d.n}.jpg`]),
+      marco: () => conMarco(src, q.anchos).then((b) => [b, `latin-glam-night-${d.n}-emprende180${q.sufijo}.jpg`]),
+      original: () => (q.fuente === "src" || q.tal ? bajar(src) : reducida(src, q.anchos)).then((b) => [b, `latin-glam-night-${d.n}${q.sufijo}.jpg`]),
     };
     for (const [cual, hacer] of Object.entries(trabajos)) {
       botones[cual].dataset.cargando = "1";
@@ -584,6 +614,15 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
   .visor-lado p { margin: 4px 0 0; color: var(--suave); font-size: 14.5px; }
   .cerrar { position: absolute; top: 12px; right: 12px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--blanco); box-shadow: var(--sombra); cursor: pointer; color: var(--navy); display: grid; place-items: center; }
   .fila-btn { display: grid; gap: 10px; }
+  .calidad { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .calidad legend { padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: var(--suave); }
+  .calidad label { position: relative; cursor: pointer; }
+  .calidad input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .calidad label > span { display: grid; gap: 2px; align-content: center; height: 100%; padding: 9px 6px; border-radius: 12px; border: 1.5px solid var(--linea); background: var(--blanco); text-align: center; transition: border-color 0.2s var(--ease), background 0.2s var(--ease); }
+  .calidad b { font-size: 14px; line-height: 1.2; }
+  .calidad small { font-size: 11.5px; line-height: 1.3; color: var(--suave); }
+  .calidad input:checked + span { border-color: var(--teal-600); background: var(--teal-50); box-shadow: inset 0 0 0 1px var(--teal-600); }
+  .calidad input:focus-visible + span { outline: 3px solid var(--color-focus); outline-offset: 2px; }
   .txt-cargando { display: none; }
   .solo-cel { display: none; }
   :global(html.comparte) .fotos-pag .solo-cel { display: inline; }
