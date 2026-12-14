@@ -51,6 +51,12 @@ export const fotosEvento = {
     en: "Thanks for coming. Download your photo with the Entrepreneur180 frame, post it tagging us and we'll give you discount coupons and our intro course.",
   } satisfies Txt,
   buscar: { es: "Buscar mi foto", en: "Find my photo" } satisfies Txt,
+  /* El sello del premio junto a las fotos flotantes de la portada (pedido del
+     equipo, 14-12-2026). Va APARTE del título, no lo reemplaza. */
+  premio: {
+    titulo: { es: "Tu noche glam tiene un premio", en: "Your glam night comes with a prize" } satisfies Txt,
+    texto: { es: "Sube tu foto, etiquétanos y gana descuentos", en: "Post your photo, tag us and win discounts" } satisfies Txt,
+  },
   regaloCorto: { es: "{descuento} + curso gratis", en: "{descuento} + free course" } satisfies Txt,
   descuento: { es: "Cupones de descuento", en: "Discount coupons" } satisfies Txt,
 

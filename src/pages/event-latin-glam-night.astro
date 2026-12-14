@@ -82,9 +82,9 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
           </div>
         </div>
 
-        <div class="collage" aria-hidden="true">
+        <div class="collage">
           {collage.map((f, k) => (
-            <div class={`carta c${k + 1}`}>
+            <div class={`carta c${k + 1}`} aria-hidden="true">
               <div class="flota">
                 <div class="marco con-marco">
                   <div class="img"><img src={f.mini} alt="" width={f.w} height={f.h} decoding="async" /></div>
@@ -96,14 +96,23 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
               </div>
             </div>
           ))}
-          <span class="burbuja b-tag">
+          <span class="burbuja b-tag" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" set:html={IC.arroba}></svg>
             {F.instagram}
           </span>
-          <span class="burbuja b-like">
+          <span class="burbuja b-like" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3.2 5 6.6 5c2 0 3.4 1.1 4.2 2.4h2.4C14 6.1 15.4 5 17.4 5c3.4 0 5.6 3.4 4.2 6.7C19.5 16.4 12 21 12 21z"></path></svg>
           </span>
-          <span class="burbuja b-bajar">
+          <p class="premio">
+            <span class="premio-ic" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" set:html={IC.regalo}></svg>
+            </span>
+            <span class="premio-txt">
+              <b><T v={F.premio.titulo} /></b>
+              <span><T v={F.premio.texto} /></span>
+            </span>
+          </p>
+          <span class="burbuja b-bajar" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" set:html={IC.bajar}></svg>
           </span>
         </div>
@@ -459,10 +468,23 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
   .c3 { left: 25%; top: 22%; width: 54%; --r: -2deg; animation-delay: 0.7s; z-index: 3; }
   .c3 .flota { animation-delay: -4s; }
   .burbuja { position: absolute; z-index: 4; opacity: 0; animation: pop 0.6s var(--ease) forwards, flota 5s ease-in-out infinite; }
-  .b-tag { left: -2%; bottom: 16%; display: inline-flex; align-items: center; gap: 6px; background: var(--blanco); color: var(--navy); font-size: 13px; font-weight: 700; padding: 9px 14px 9px 10px; border-radius: 99px; box-shadow: var(--sombra); animation-delay: 1.3s, 1.9s; }
+  .b-tag { left: -2%; top: 6%; display: inline-flex; align-items: center; gap: 6px; background: var(--blanco); color: var(--navy); font-size: 13px; font-weight: 700; padding: 9px 14px 9px 10px; border-radius: 99px; box-shadow: var(--sombra); animation-delay: 1.3s, 1.9s; }
   .b-tag svg { width: 18px; height: 18px; color: var(--teal-600); }
   .b-like { right: 4%; bottom: 22%; width: 50px; height: 50px; border-radius: 50%; background: oklch(0.63 0.2 15); color: var(--blanco); display: grid; place-items: center; box-shadow: 0 14px 24px -12px oklch(0.63 0.2 15); animation-delay: 1.5s, 2.3s; }
   .b-like svg { width: 24px; height: 24px; }
+  /* El sello del premio: blanco, un poco girado, sobre la orilla de abajo
+     del collage. Entra después de las fotos y flota con ellas. */
+  .premio { position: absolute; z-index: 5; left: 50%; bottom: -3%; translate: -50% 0; rotate: -3deg; margin: 0; width: max-content; max-width: min(92%, 21rem); display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 18px; background: var(--blanco); color: var(--navy); box-shadow: 0 24px 40px -18px oklch(0.1 0.05 253.9 / 0.75), 0 0 0 1px oklch(1 0 0 / 0.5); opacity: 0; animation: pop 0.7s 1.9s var(--ease) forwards, flota 6s 2.6s ease-in-out infinite; }
+  .premio-ic { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--teal); color: var(--blanco); display: grid; place-items: center; box-shadow: 0 0 0 4px var(--teal-50); }
+  .premio-ic svg { width: 24px; height: 24px; }
+  .premio-txt { display: grid; gap: 2px; line-height: 1.25; }
+  .premio-txt b { font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; }
+  .premio-txt > span { font-size: 13px; color: var(--suave); font-weight: 500; }
+  @media (min-width: 900px) {
+    .premio { left: -4%; bottom: 0; translate: none; max-width: 19rem; }
+    .premio-txt b { font-size: 17px; }
+    .premio-txt > span { font-size: 14px; }
+  }
   .b-bajar { right: 12%; top: 0; width: 46px; height: 46px; border-radius: 50%; background: var(--teal); color: var(--navy-950); display: grid; place-items: center; animation-delay: 1.7s, 2.6s; }
   .b-bajar svg { width: 22px; height: 22px; }
 
@@ -603,7 +625,7 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
   @keyframes late { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); box-shadow: 0 0 0 10px oklch(0.657 0.1122 187.2 / 0.18); } }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-e], .carta, .burbuja, .arco-punto { opacity: 1; animation: none; }
+    [data-e], .carta, .burbuja, .arco-punto, .premio { opacity: 1; animation: none; }
     .carta .flota { animation: none; }
     .arco-linea { animation: none; stroke-dashoffset: 0; }
     .g-final.ve .g-ic { animation: none; }
