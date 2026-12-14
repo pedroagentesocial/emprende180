@@ -76,6 +76,20 @@ export const fotosEvento = {
     conMarco: { es: "Descargar con marco", en: "Download with frame" } satisfies Txt,
     sinMarco: { es: "Descargar sin marco", en: "Download without frame" } satisfies Txt,
     preparando: { es: "Preparando tu foto…", en: "Preparing your photo…" } satisfies Txt,
+    /* En el celular (si puede compartir archivos) los botones cambian: abren
+       el menú de compartir del teléfono, que tiene Guardar imagen, Instagram,
+       Facebook… Desde una página web no hay otra forma de llegar a esas apps. */
+    compartir: { es: "Guardar o compartir", en: "Save or share" } satisfies Txt,
+    compartirSin: { es: "Guardar sin marco", en: "Save without frame" } satisfies Txt,
+    ayudaCompartir: {
+      es: "Se abre el menú de tu celular: toca «Guardar imagen» para tenerla en tu galería, o elige Instagram o Facebook para subirla.",
+      en: "Your phone's menu opens: tap “Save Image” to keep it in your gallery, or choose Instagram or Facebook to post it.",
+    } satisfies Txt,
+    mantener: {
+      es: "Mantén el dedo sobre la foto y elige «Guardar en Fotos» o «Descargar imagen».",
+      en: "Press and hold the photo and choose “Save to Photos” or “Download image”.",
+    } satisfies Txt,
+    listo: { es: "Listo", en: "Done" } satisfies Txt,
     copiar: { es: "Copiar", en: "Copy" } satisfies Txt,
     copiado: { es: "Copiado", en: "Copied" } satisfies Txt,
     cerrar: { es: "Cerrar", en: "Close" } satisfies Txt,

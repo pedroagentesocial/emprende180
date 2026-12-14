@@ -37,6 +37,7 @@ const IC = {
   mensaje: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h8M8 13h5"/>',
   regalo: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8S10.5 3 7.5 3a2.5 2.5 0 0 0 0 5H12zm0 0s1.5-5 4.5-5a2.5 2.5 0 0 1 0 5H12z"/>',
   lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  compartir: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>',
 };
 const iconosPasos = [IC.bajar, IC.insta, IC.arroba, IC.mensaje, IC.regalo];
 
@@ -200,11 +201,16 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
           </div>
           <div class="fila-btn">
             <button class="btn btn-cta btn-bloque" type="button" data-bajar="marco">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={IC.bajar}></svg>
-              <span class="txt-normal"><T v={F.visor.conMarco} /></span>
+              <svg class="solo-pc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={IC.bajar}></svg>
+              <svg class="solo-cel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={IC.compartir}></svg>
+              <span class="txt-normal"><span class="solo-pc"><T v={F.visor.conMarco} /></span><span class="solo-cel"><T v={F.visor.compartir} /></span></span>
               <span class="txt-cargando"><T v={F.visor.preparando} /></span>
             </button>
-            <a class="btn btn-sec btn-bloque" id="bajar-original" href="" download><T v={F.visor.sinMarco} /></a>
+            <button class="btn btn-sec btn-bloque" type="button" data-bajar="original">
+              <span class="txt-normal"><span class="solo-pc"><T v={F.visor.sinMarco} /></span><span class="solo-cel"><T v={F.visor.compartirSin} /></span></span>
+              <span class="txt-cargando"><T v={F.visor.preparando} /></span>
+            </button>
+            <p class="ayuda solo-cel"><T v={F.visor.ayudaCompartir} /></p>
           </div>
           <div class="etiqueta">
             <code>@{F.instagram}</code>
@@ -216,6 +222,11 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
             ))}
           </ol>
         </div>
+      </div>
+      <div class="guardar" id="guardar" hidden>
+        <p><T v={F.visor.mantener} /></p>
+        <img id="guardar-img" alt="" />
+        <button class="btn btn-cta" type="button" data-guardar-listo><T v={F.visor.listo} /></button>
       </div>
     </dialog>
 
@@ -267,12 +278,11 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
     $(".marco-grande").style.setProperty("--ar", `${actual.w} / ${actual.h}`);
     $(".marco-grande").classList.toggle("ancha", Number(actual.w) > Number(actual.h));
     document.querySelectorAll("[data-visor-n]").forEach((s) => (s.textContent = actual.n));
-    const a = $("#bajar-original");
-    a.href = actual.src;
-    a.download = `latin-glam-night-${actual.n}.jpg`;
     visor.showModal();
+    preparar(actual);
   });
   $("[data-cerrar]").addEventListener("click", () => visor.close());
+  visor.addEventListener("close", () => { $("#guardar").hidden = true; });
   visor.addEventListener("click", (e) => { if (e.target === visor) visor.close(); });
 
   /* Aviso corto. */
@@ -316,44 +326,59 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
     x.fillText(marcoTxt.linea, W - P - 6 * k, cy + 34 * k, ancho);
     return new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.92));
   }
-  /* Guarda el archivo: en el celular abre el menú de compartir (guardar en
-     Fotos o subirla directo); en la compu, lo descarga con su nombre. */
-  async function entregar(blob, nombre) {
-      const archivo = new File([blob], nombre, { type: "image/jpeg" });
-      // En el celular, el menú de compartir deja guardarla en Fotos o subirla directo.
-      if (navigator.canShare?.({ files: [archivo] }) && matchMedia("(pointer: coarse)").matches) {
-        await navigator.share({ files: [archivo] }).catch(() => {});
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = Object.assign(document.createElement("a"), { href: url, download: nombre });
-        document.body.append(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-      }
+  /* ⚠️ LAS DOS FOTOS SE PREPARAN AL ABRIR EL VISOR, NO AL TOCAR EL BOTÓN.
+     Safari (iPhone) solo deja abrir el menú de compartir si se llama EN EL
+     MISMO TOQUE. Si antes hay que esperar a dibujar el marco, el toque
+     "caduca" y el menú no sale: el botón no haría nada. Así, cuando la persona
+     toca, el archivo ya está listo y `navigator.share` va directo. */
+  const prueba = new File([""], "x.jpg", { type: "image/jpeg" });
+  const comparte = matchMedia("(pointer: coarse)").matches && !!navigator.canShare?.({ files: [prueba] });
+  if (comparte) document.documentElement.classList.add("comparte");
+  const botones = { marco: $("[data-bajar='marco']"), original: $("[data-bajar='original']") };
+  let listos = {}, turno = 0;
+  function preparar(d) {
+    const mio = ++turno;
+    listos = {};
+    const trabajos = {
+      marco: () => conMarco(d.src).then((b) => [b, `latin-glam-night-${d.n}-emprende180.jpg`]),
+      original: () => fetch(d.src).then((r) => { if (!r.ok) throw new Error(); return r.blob(); }).then((b) => [b, `latin-glam-night-${d.n}.jpg`]),
+    };
+    for (const [cual, hacer] of Object.entries(trabajos)) {
+      botones[cual].dataset.cargando = "1";
+      hacer()
+        .then(([b, nombre]) => { if (mio === turno) listos[cual] = new File([b], nombre, { type: "image/jpeg" }); })
+        .catch(() => { if (mio === turno) listos[cual] = "error"; })
+        .finally(() => { if (mio === turno) delete botones[cual].dataset.cargando; });
+    }
   }
   const errorFoto = () => avisar(idioma() === "en" ? "We couldn't prepare the photo. Try again." : "No se pudo preparar la foto. Inténtalo otra vez.");
-  const btnMarco = $("[data-bajar='marco']");
-  btnMarco.addEventListener("click", async () => {
-    if (!actual || btnMarco.dataset.cargando) return;
-    btnMarco.dataset.cargando = "1";
-    try {
-      await entregar(await conMarco(actual.src), `latin-glam-night-${actual.n}-emprende180.jpg`);
-    } catch {
-      errorFoto();
-    } finally {
-      delete btnMarco.dataset.cargando;
-    }
-  });
-  $("#bajar-original").addEventListener("click", async (e) => {
-    if (!actual) return;
-    e.preventDefault();
-    try {
-      const r = await fetch(actual.src);
-      if (!r.ok) throw new Error();
-      await entregar(await r.blob(), `latin-glam-night-${actual.n}.jpg`);
-    } catch {
-      errorFoto();
-    }
-  });
+  function descargar(archivo) {
+    const url = URL.createObjectURL(archivo);
+    const a = Object.assign(document.createElement("a"), { href: url, download: archivo.name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+  /* El respaldo: si el menú de compartir no abre, se muestra la foto lista
+     para guardarla dejando el dedo encima (funciona en iPhone y Android). */
+  let urlGuardar;
+  function mostrarParaGuardar(archivo) {
+    if (urlGuardar) URL.revokeObjectURL(urlGuardar);
+    urlGuardar = URL.createObjectURL(archivo);
+    $("#guardar-img").src = urlGuardar;
+    $("#guardar").hidden = false;
+  }
+  $("[data-guardar-listo]").addEventListener("click", () => { $("#guardar").hidden = true; });
+  function entregar(cual) {
+    const archivo = listos[cual];
+    if (!archivo) return; // todavía se está preparando: el botón dice "Preparando tu foto…"
+    if (archivo === "error") return errorFoto();
+    if (!comparte) return descargar(archivo);
+    navigator.share({ files: [archivo] }).catch((err) => {
+      if (err?.name !== "AbortError") mostrarParaGuardar(archivo); // AbortError = la persona cerró el menú
+    });
+  }
+  botones.marco.addEventListener("click", () => entregar("marco"));
+  botones.original.addEventListener("click", () => entregar("original"));
 
   /* Al bajar: fotos y pasos entran escalonados. Si no hay JS, se ven igual. */
   document.documentElement.classList.add("con-revela");
@@ -538,6 +563,17 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
   .cerrar { position: absolute; top: 12px; right: 12px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--blanco); box-shadow: var(--sombra); cursor: pointer; color: var(--navy); display: grid; place-items: center; }
   .fila-btn { display: grid; gap: 10px; }
   .txt-cargando { display: none; }
+  .solo-cel { display: none; }
+  :global(html.comparte) .fotos-pag .solo-cel { display: inline; }
+  :global(html.comparte) .fotos-pag p.solo-cel { display: block; }
+  :global(html.comparte) .fotos-pag svg.solo-cel { display: block; }
+  :global(html.comparte) .fotos-pag .solo-pc { display: none; }
+  .ayuda { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--suave); }
+  [data-cargando] { opacity: 0.75; cursor: progress; }
+  .guardar { position: fixed; inset: 0; z-index: 5; background: var(--navy-950); color: var(--blanco); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; padding: 20px; justify-items: center; text-align: center; }
+  .guardar[hidden] { display: none; }
+  .guardar p { margin: 0; font-weight: 600; max-width: 32ch; }
+  .guardar img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; -webkit-touch-callout: default; user-select: auto; }
   [data-cargando] .txt-normal { display: none; }
   [data-cargando] .txt-cargando { display: inline; }
   .etiqueta { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--teal-50); border: 1px solid var(--teal-200); border-radius: 12px; padding: 10px 12px 10px 14px; }
