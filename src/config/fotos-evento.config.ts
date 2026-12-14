@@ -23,12 +23,12 @@ import medidas from "./fotos-evento.medidas.json";
  * orden de sus nombres de archivo, sin datos EXIF. Sus medidas van en
  * `fotos-evento.medidas.json` ([ancho, alto] por foto, en el mismo orden).
  *
- * ⚠️ LO QUE FALTA (sale resaltado en ámbar en la página hasta que se llene):
- *   · El descuento: de cuánto y en qué.
+ * EL REGALO (14-12-2026, Pedro): cupones de descuento de Revivi, Car Injury
+ * Clinic y Pedro Lira El Señor de las Casas, más el curso introductorio. NO se
+ * publica cuánto: los cupones los manda el administrador por mensaje cuando
+ * la persona avisa que ya subió su foto.
  */
 
-/** Marcador de pendiente: el `[COMPLETAR` lo resalta `<T resaltar>`. */
-const FALTA_DESCUENTO = "[COMPLETAR: descuento]";
 
 export const fotosEvento = {
   /** Va dentro del marco de cada foto descargada; corto, cabe en una línea. */
@@ -47,12 +47,12 @@ export const fotosEvento = {
   h1: { es: "Tus fotos de {evento}", en: "Your photos from {evento}" } satisfies Txt,
   evento: { es: "Latin Glam Night", en: "Latin Glam Night" } satisfies Txt,
   lead: {
-    es: "Gracias por venir. Descarga tu foto con el marco de Emprende180, súbela etiquetándonos y te regalamos un descuento y nuestro curso introductorio.",
-    en: "Thanks for coming. Download your photo with the Entrepreneur180 frame, post it tagging us and we'll give you a discount and our intro course.",
+    es: "Gracias por venir. Descarga tu foto con el marco de Emprende180, súbela etiquetándonos y te regalamos cupones de descuento y nuestro curso introductorio.",
+    en: "Thanks for coming. Download your photo with the Entrepreneur180 frame, post it tagging us and we'll give you discount coupons and our intro course.",
   } satisfies Txt,
   buscar: { es: "Buscar mi foto", en: "Find my photo" } satisfies Txt,
   regaloCorto: { es: "{descuento} + curso gratis", en: "{descuento} + free course" } satisfies Txt,
-  descuento: { es: FALTA_DESCUENTO, en: FALTA_DESCUENTO } satisfies Txt,
+  descuento: { es: "Cupones de descuento", en: "Discount coupons" } satisfies Txt,
 
   galeria: {
     titulo: { es: "Encuentra tu foto", en: "Find your photo" } satisfies Txt,
@@ -94,7 +94,7 @@ export const fotosEvento = {
       { t: { es: "Publícala", en: "Post it" }, d: { es: "En Instagram o Facebook, en tu feed o en historias.", en: "On Instagram or Facebook, in your feed or stories." } },
       { t: { es: "Etiquétanos", en: "Tag us" }, d: { es: "@emprende180academy", en: "@emprende180academy" } },
       { t: { es: "Avísanos por mensaje", en: "Message us" }, d: { es: "Escríbenos por Instagram o Facebook que ya la subiste.", en: "Write to us on Instagram or Facebook that you posted it." } },
-      { t: { es: "Recibe tu regalo", en: "Get your gift" }, d: { es: "{descuento} + curso introductorio.", en: "{descuento} + intro course." } },
+      { t: { es: "Recibe tu regalo", en: "Get your gift" }, d: { es: "Cupones de descuento de Revivi, Car Injury Clinic y Pedro Lira El Señor de las Casas, más el curso introductorio. Te los mandamos por mensaje.", en: "Discount coupons from Revivi, Car Injury Clinic and Pedro Lira El Señor de las Casas, plus the intro course. We send them to you by message." } },
     ] satisfies { t: Txt; d: Txt }[],
     nota: {
       es: "Si tu perfil es privado, mándanos una captura de tu publicación en el mensaje.",
