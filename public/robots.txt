@@ -20,6 +20,9 @@ User-agent: *
 Disallow: /student
 Disallow: /login
 Disallow: /api/
+# Las fotos del evento Latin Glam Night: la página lleva `noindex` y las
+# fotos (caras de los asistentes) no deben salir en Google Imágenes.
+Disallow: /fotos-evento/
 
 # ⚠️ ESTO APUNTABA A `emprende180.vercel.app` HASTA EL 20-10-2026, y llevaba así
 # desde antes de que existiera el dominio propio.

@@ -3,7 +3,7 @@ import medidas from "./fotos-evento.medidas.json";
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- * /fotos — las fotos del evento (14-12-2026, pedido de Pedro)
+ * /event-latin-glam-night — las fotos del evento (14-12-2026, pedido de Pedro)
  * ═══════════════════════════════════════════════════════════════════════════
  *
  * Después del evento, cada asistente entra, encuentra SU foto (una por
