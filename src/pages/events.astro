@@ -1,0 +1,82 @@
+---
+import BaseLayout from "@layouts/BaseLayout.astro";
+import Header from "@components/layout/Header.astro";
+import Footer from "@components/layout/Footer.astro";
+import T from "@components/i18n/T.astro";
+import Section from "@components/ui/Section.astro";
+import Reveal from "@components/motion/Reveal.astro";
+import Icono from "@components/ui/Icono.astro";
+import HeroPagina from "@components/hero/HeroPagina.astro";
+import { sitio } from "@config/curso.config";
+import { eventos, eventosCopy as E } from "@config/eventos.config";
+import { construirTxt } from "@i18n/idioma";
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * /events (Eventos / Events)
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * Pedida el 14-12-2026 para el menú y el pie. El hero es el mismo de las
+ * páginas interiores (/programs, /resources) y debajo va una tarjeta por
+ * evento, la más nueva primero, que lleva a la página de fotos del evento.
+ * Los datos viven en `eventos.config.ts`.
+ *
+ * ⚠️ ESTA PÁGINA SÍ SE INDEXA; las páginas de fotos de cada evento no
+ * (llevan noindex porque son fotos de personas).
+ */
+export const prerender = false;
+
+const tituloPagina = construirTxt((l) => `${E.tituloSeo[l]} · ${sitio.nombre[l]}`);
+---
+
+<BaseLayout titulo={tituloPagina} descripcion={E.descripcion} miga={E.kicker}>
+  <Header />
+
+  <main id="contenido">
+    <HeroPagina id="eventos-hero" aria={E.aria} kicker={E.kicker} titulo={E.titulo} remate={E.remate} texto={E.texto} />
+
+    <Section id="eventos-lista" tono="surface" ariaLabel={E.pasados}>
+      <Reveal>
+        <h2 class="text-sm font-bold tracking-[0.18em] text-ink-muted uppercase"><T v={E.pasados} /></h2>
+      </Reveal>
+      <ul role="list" class="mt-8 grid gap-8">
+        {eventos.map((ev, i) => (
+          <li>
+            <Reveal delay={0.08 * i}>
+              <a
+                href={ev.href}
+                class="evento group grid overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_30px_60px_-40px_rgb(13_43_77/0.45)] transition-shadow duration-300 hover:shadow-[0_34px_70px_-36px_rgb(13_43_77/0.55)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+              >
+                <div class="relative overflow-hidden bg-primary-900">
+                  <img
+                    src={ev.portada.src}
+                    width={ev.portada.ancho}
+                    height={ev.portada.alto}
+                    alt=""
+                    loading={i === 0 ? "eager" : "lazy"}
+                    decoding="async"
+                    class="h-72 w-full object-cover object-[center_30%] transition-transform duration-700 ease-out-soft group-hover:scale-[1.03] sm:h-96 md:h-full md:min-h-[26rem]"
+                  />
+                  <span class="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[0.8125rem] font-bold text-primary-900">
+                    {ev.fotos} <T v={{ es: "fotos", en: "photos" }} />
+                  </span>
+                </div>
+                <div class="flex flex-col justify-center gap-4 p-7 sm:p-10 lg:p-14">
+                  <p class="text-sm font-semibold text-ink-brand sm:text-base"><T v={ev.fecha} /></p>
+                  <h3 class="text-3xl font-extrabold leading-[1.1] tracking-[-0.02em] text-balance text-ink sm:text-4xl lg:text-5xl">{ev.nombre}</h3>
+                  <p class="max-w-[52ch] text-base leading-relaxed text-ink-muted sm:text-lg"><T v={ev.resumen} /></p>
+                  <span class="mt-2 inline-flex min-h-11 items-center gap-2 text-base font-bold text-ink-brand sm:text-lg">
+                    <T v={E.verFotos} />
+                    <Icono nombre="flecha" class="size-5 shrink-0 transition-transform duration-200 ease-out-soft group-hover:translate-x-1" />
+                  </span>
+                </div>
+              </a>
+            </Reveal>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  </main>
+
+  <Footer />
+</BaseLayout>

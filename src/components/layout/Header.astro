@@ -268,8 +268,13 @@ const logoAlt = {
                 /* `whitespace-nowrap`: "Quiénes somos" se partía en dos renglones
                    entre 1024 y 1279 px y la raya del hover quedaba a media
                    altura del segundo. Un enlace de menú es una sola línea. */
-                "group/enlace relative inline-flex min-h-11 items-center px-3.5 text-[0.9375rem] font-semibold whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2",
-                "after:absolute after:inset-x-4 after:bottom-2.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 after:ease-[var(--ease-out-soft)] hover:after:scale-x-100",
+                /* ⚠️ CON CINCO ENLACES (Eventos, 14-12-2026) LA FILA NO CABE
+                   ENTRE 1024 Y 1359 con el relleno y el cuerpo de siempre: el
+                   logotipo se aplastaba hasta desaparecer. Ahí el relleno y el
+                   cuerpo bajan un punto; desde 1360 px vuelven a lo de antes. La
+                   raya del hover (`after:inset-x`) sigue al relleno. */
+                "group/enlace relative inline-flex min-h-11 items-center px-2 text-sm min-[85rem]:px-3.5 min-[85rem]:text-[0.9375rem] font-semibold whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2",
+                "after:absolute after:inset-x-2 min-[85rem]:after:inset-x-3.5 after:bottom-2.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 after:ease-[var(--ease-out-soft)] hover:after:scale-x-100",
                 sobreHero
                   ? "text-white/85 hover:text-white focus-visible:outline-focus-inverse"
                   : "text-ink-muted hover:text-ink focus-visible:outline-focus",

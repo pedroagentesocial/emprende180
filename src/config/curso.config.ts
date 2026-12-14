@@ -2082,6 +2082,10 @@ export const cta = {
        idioma del contenido lo pone `?lang=`; el path es uno solo y es el
        inglés. Las viejas /programas y /recursos redirigen en astro.config. */
     { texto: { es: "Recursos", en: "Resources" }, href: "/resources" },
+    /* Pedido el 14-12-2026: "un apartado de eventos en el footer y en el
+       navegador". Lleva a /events (ruta en inglés, como las demás). Con
+       este son cinco; en el pie caben seis (ver Footer.astro). */
+    { texto: { es: "Eventos", en: "Events" }, href: "/events" },
     /* El plan entra en el menú y no se queda solo en el scroll: es la
        respuesta a "¿qué hago yo exactamente?", que es la pregunta que trae
        aquí a la mitad de la gente. Son cuatro enlaces y siguen cabiendo: el

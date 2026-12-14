@@ -326,7 +326,7 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
     c.width = W; c.height = H;
     const x = c.getContext("2d");
     if (!x.roundRect) x.roundRect = function (a, b, w, h) { this.rect(a, b, w, h); };
-    x.fillStyle = "#0D2B4D"; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#3F6771"; x.fillRect(0, 0, W, H); /* color del marco: igual que --marco */
     // La foto entera, sin recortar.
     x.save();
     x.beginPath(); x.roundRect(P, P, FW, FH, [10 * k, 10 * k, 0, 0]); x.clip();
@@ -434,6 +434,9 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
     --navy: var(--color-primary-900);
     --navy-950: var(--color-primary-950);
     --navy-700: var(--color-primary-700);
+    /* Color del marco de las fotos (14-12-2026, elegido por el equipo; solo el
+       marco, la portada sigue navy). Si cambia, cambiar también el canvas. */
+    --marco: #3f6771;
     --teal: var(--color-secondary-500);
     --teal-600: var(--color-secondary-600);
     --teal-700: var(--color-secondary-700);
@@ -476,7 +479,7 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
   [data-e] { opacity: 0; animation: entra 0.9s calc(var(--i) * 0.12s + 0.1s) var(--ease) forwards; }
 
   /* El marco: foto 4:5 con filo turquesa y franja navy con el logo. */
-  .marco { display: block; position: relative; background: var(--navy); }
+  .marco { display: block; position: relative; background: var(--marco); }
   .marco .img { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--linea); }
   .marco .img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease); }
   .marco .franja { display: none; }
@@ -558,7 +561,7 @@ const textosMarco = { evento: F.nombreEnMarco, fecha: F.fechaMarco };
   .foto .num { position: absolute; top: 8px; left: 8px; z-index: 2; background: oklch(0.205 0.0719 253.9 / 0.78); color: var(--blanco); font-size: 12px; font-weight: 700; border-radius: 99px; padding: 3px 9px; }
   /* En la galería, todas del mismo tamaño y la foto ENTERA (las hay verticales
      y horizontales, casi mitad y mitad): nadie queda cortado en la miniatura. */
-  .galeria .marco .img { aspect-ratio: 1; background: var(--navy); }
+  .galeria .marco .img { aspect-ratio: 1; background: var(--marco); }
   .galeria:not(.con-marco) .marco .img { background: var(--color-neutral-50, #f3f5f8); }
   .galeria .marco .img img { width: 100%; height: 100%; object-fit: contain; }
   .galeria .franja { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; padding: 6% 4% 7% !important; }

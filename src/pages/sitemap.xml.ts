@@ -55,6 +55,7 @@ export const GET: APIRoute = async () => {
     { ruta: "/about", prioridad: "0.8", frecuencia: "monthly" },
     { ruta: "/programs", prioridad: "0.8", frecuencia: "monthly" },
     { ruta: "/resources", prioridad: "0.7", frecuencia: "weekly" },
+    { ruta: "/events", prioridad: "0.6", frecuencia: "monthly" },
     /* Solo con calendario conectado: sin él, /agenda es noindex. */
     ...(urlAgenda() ? [{ ruta: "/agenda", prioridad: "0.6", frecuencia: "monthly" } as Entrada] : []),
 
