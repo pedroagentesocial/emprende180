@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { correoMarca } from "@lib/correo";
 import { plantillasCorreo } from "@lib/correoPlantillas";
-import { plantillaRegistro, avisoRegistro } from "@lib/register";
+import { plantillaRegistro, avisoRegistro, avisoLead } from "@lib/register";
 import type { Idioma } from "@i18n/idioma";
 
 export const prerender = false;
@@ -32,6 +32,26 @@ export const GET: APIRoute = ({ url }) => {
     } as unknown as Parameters<typeof avisoRegistro>[0]);
     return new Response(url.searchParams.get("formato") === "text" ? aviso.text : aviso.html, {
       headers: { "Content-Type": "text/html; charset=utf-8" },
+    });
+  }
+  /* ?tipo=aviso-lead&origen=lista|guias|informes|hero — el aviso interno de
+     los formularios de la portada, con datos de mentira. */
+  if (tipo === "aviso-lead") {
+    const origen = url.searchParams.get("origen") ?? "lista";
+    const aviso = avisoLead({
+      nombre: "Ana María López",
+      email: "ana@example.com",
+      telefono: origen === "lista" || origen === "guias" ? undefined : "(555) 555-0101",
+      origen,
+      idioma: "en",
+      recomendadoPor: origen === "informes" ? "Pedro Lira" : undefined,
+      cupon: origen === "hero" ? "GLAM10 (10 % de descuento)" : undefined,
+      referer: "https://www.emprende180.com/?lang=en",
+      fecha: new Date(),
+      asunto: `Nuevo lead — ${origen} · Ana María López`,
+    });
+    return new Response(url.searchParams.get("formato") === "text" ? aviso.text : aviso.html, {
+      headers: { "Content-Type": "text/html; charset=utf-8", "X-Asunto": encodeURIComponent(aviso.asunto) },
     });
   }
   const lang: Idioma = url.searchParams.get("lang") === "en" ? "en" : "es";

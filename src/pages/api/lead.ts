@@ -20,6 +20,7 @@ import {
 } from "@lib/leads";
 import { leadMagnet, contacto, sitio } from "@config/curso.config";
 import { correoMarca } from "@lib/correo";
+import { avisoLead } from "@lib/register";
 import { plantillaPara } from "@lib/correoPlantillas";
 import type { Idioma } from "@i18n/idioma";
 
@@ -263,37 +264,34 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
            aparte: no es el mismo lead. Quien pide precio está mucho más
            abajo en el embudo que quien pide siete correos gratis, y hay que
            poder distinguirlos en la bandeja sin abrir el mensaje. */
-        subject:
-          lead.origen === "informes"
-            ? `QUIERE EMPEZAR — ${lead.nombre}${lead.telefono ? ` · ${lead.telefono}` : ""}`
-            : esLista
-              ? `Nuevo lead — lista · ${lead.nombre} · ${lead.origen}`
-              : cupon?.valido
-                ? `Nuevo lead — mini-curso · ${lead.nombre} · cupón ${cupon.valido.code}`
-                : `Nuevo lead — mini-curso · ${lead.nombre} · ${lead.origen}`,
-        text: [
-          `Nombre:  ${lead.nombre}`,
-          `Email:   ${lead.email}`,
-          ...(lead.telefono ? [`Tel:     ${lead.telefono}`] : []),
-          /* Quién le recomendó va JUNTO A LOS DATOS DE CONTACTO y no al final:
-             en el formulario de informes es lo que decide qué precio se le
-             dice, así que quien llame tiene que verlo antes de marcar. */
-          ...(lead.recomendadoPor ? [`Le mandó: ${lead.recomendadoPor}`] : []),
-          `Origen:  ${lead.origen}`,
-          `Idioma:  ${lead.idioma}`,
-          ...(cupon
-            ? [
-                cupon.valido
-                  ? `Cupón:   ${cupon.valido.code} — ${describirCupon(cupon.valido)} de descuento`
-                  : `Cupón:   "${cupon.escrito}" — NO es válido (caducado, agotado o mal escrito)`,
-              ]
-            : []),
-          `Referer: ${guardado.referer ?? "directo"}`,
-          `IP:      ${ip}`,
-          `Fecha:   ${guardado.capturadoEn}`,
-          ``,
-          `Responder a este correo escribe directamente al lead.`,
-        ].join("\n"),
+        /* Con diseño desde el 17-12-2026: el mismo del aviso de /register
+           (ver `avisoLead`). El asunto es el de siempre. */
+        ...(() => {
+          const aviso = avisoLead({
+            nombre: lead.nombre,
+            email: lead.email,
+            telefono: lead.telefono,
+            origen: lead.origen,
+            idioma: lead.idioma,
+            recomendadoPor: lead.recomendadoPor,
+            cupon: cupon
+              ? cupon.valido
+                ? `${cupon.valido.code} (${describirCupon(cupon.valido)} de descuento)`
+                : `«${cupon.escrito}» NO es válido (caducado, agotado o mal escrito)`
+              : undefined,
+            referer: guardado.referer,
+            fecha: new Date(guardado.capturadoEn),
+            asunto:
+              lead.origen === "informes"
+                ? `QUIERE EMPEZAR — ${lead.nombre}${lead.telefono ? ` · ${lead.telefono}` : ""}`
+                : esLista
+                  ? `Nuevo lead — lista · ${lead.nombre} · ${lead.origen}`
+                  : cupon?.valido
+                    ? `Nuevo lead — mini-curso · ${lead.nombre} · cupón ${cupon.valido.code}`
+                    : `Nuevo lead — mini-curso · ${lead.nombre} · ${lead.origen}`,
+          });
+          return { subject: aviso.asunto, html: aviso.html, text: aviso.text };
+        })(),
       }),
 
       /* El correo que recibe la persona, y cuál es DEPENDE DE LO QUE PIDIÓ:

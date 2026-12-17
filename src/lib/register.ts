@@ -171,7 +171,13 @@ export const plantillaRegistro: Record<Idioma, (nombre: string) => CorreoMarca> 
  */
 export function avisoRegistro(
   s: Signup,
-  opciones: { rotulo?: string; nota?: string } = {},
+  opciones: {
+    rotulo?: string;
+    nota?: string;
+    /** Filas propias (etiqueta, valor YA escapado en HTML, valor en texto). Si no vienen, las de un registro. */
+    filas?: [string, string, string][];
+    asunto?: string;
+  } = {},
 ): { asunto: string; html: string; text: string } {
   const rotulo = opciones.rotulo ?? "Nuevo registro";
   const nota =
@@ -193,13 +199,18 @@ export function avisoRegistro(
       si ? `background:#E3F6F3;color:${COLOR.tealOscuro};` : `background:${COLOR.fondo};color:${COLOR.tintaSuave};`
     }">${si ? "Sí aceptó" : "No aceptó"}</span>`;
 
-  const filas: [string, string][] = [
-    ["Correo", `<a href="mailto:${escapar(s.email)}" style="color:${COLOR.tealOscuro};text-decoration:none;font-weight:700;">${escapar(s.email)}</a>`],
-    ["Teléfono", `<a href="tel:${escapar(tel)}" style="color:${COLOR.tealOscuro};text-decoration:none;font-weight:700;">${escapar(s.phone)}</a>`],
-    ["Cómo nos conoció", escapar(como)],
-    ["Marketing", pastilla(s.marketing)],
-    ["Idioma", idioma],
-  ];
+  const enlaceCorreo = `<a href="mailto:${escapar(s.email)}" style="color:${COLOR.tealOscuro};text-decoration:none;font-weight:700;">${escapar(s.email)}</a>`;
+  const enlaceTel = `<a href="tel:${escapar(tel)}" style="color:${COLOR.tealOscuro};text-decoration:none;font-weight:700;">${escapar(s.phone)}</a>`;
+  const filasTodas: [string, string, string][] = opciones.filas
+    ? [["Correo", enlaceCorreo, s.email], ...(s.phone ? [["Teléfono", enlaceTel, s.phone] as [string, string, string]] : []), ...opciones.filas]
+    : [
+        ["Correo", enlaceCorreo, s.email],
+        ["Teléfono", enlaceTel, s.phone],
+        ["Cómo nos conoció", escapar(como), como],
+        ["Marketing", pastilla(s.marketing), s.marketing ? "Sí aceptó" : "No aceptó"],
+        ["Idioma", idioma, idioma],
+      ];
+  const filas = filasTodas.map(([k, v]) => [k, v] as [string, string]);
   const filasHtml = filas
     .map(
       ([k, v], i) => `<tr>
@@ -221,7 +232,7 @@ export function avisoRegistro(
 <title>Nuevo registro</title>
 </head>
 <body style="margin:0;padding:0;background:${COLOR.fondo};">
-<div style="display:none;max-height:0;overflow:hidden;font-size:1px;line-height:1px;color:${COLOR.fondo};">${escapar(`${s.name} · ${s.phone} · ${como}`)}</div>
+<div style="display:none;max-height:0;overflow:hidden;font-size:1px;line-height:1px;color:${COLOR.fondo};">${escapar(opciones.filas ? `${s.name} · ${rotulo}` : `${s.name} · ${s.phone} · ${como}`)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLOR.fondo}" style="background:${COLOR.fondo};">
   <tr>
     <td align="center" style="padding:32px 16px;">
@@ -260,17 +271,90 @@ export function avisoRegistro(
     `${rotulo}: ${s.name}`,
     fecha + " (hora de Utah)",
     ``,
-    `Correo: ${s.email}`,
-    `Teléfono: ${s.phone}`,
-    `Cómo nos conoció: ${como}`,
-    `Marketing: ${s.marketing ? "Sí aceptó" : "No aceptó"}`,
-    `Idioma: ${idioma}`,
+    ...filasTodas.map(([k, , t]) => `${k}: ${t}`),
     ``,
     nota,
     `Registros: ${panel}`,
   ].join("\n");
 
-  return { asunto: `${rotulo}: ${s.name}${s.phone ? ` · ${s.phone}` : ""}`, html, text };
+  return { asunto: opciones.asunto ?? `${rotulo}: ${s.name}${s.phone ? ` · ${s.phone}` : ""}`, html, text };
+}
+
+/**
+ * El aviso interno de los formularios de la portada (`/api/lead`: lista de
+ * artículos, guías de Recursos, mini-curso y "Quiero empezar"), con el mismo
+ * diseño que el de /register. Hasta el 17-12-2026 salía en texto plano y en
+ * la bandeja no se sabía ni de dónde venía (Pedro: "llegaron leads al correo
+ * sin diseño y feo"). El ASUNTO no cambia: el equipo filtra por él.
+ */
+export function avisoLead(l: {
+  nombre: string;
+  email: string;
+  telefono?: string;
+  origen: string;
+  idioma: Idioma;
+  recomendadoPor?: string;
+  cupon?: string;
+  referer?: string | null;
+  fecha: Date;
+  asunto: string;
+}): { asunto: string; html: string; text: string } {
+  const FORMULARIOS: Record<string, string> = {
+    lista: "Lista de artículos (portada)",
+    guias: "Guías de Recursos",
+    informes: "Quiero empezar (precio)",
+    hero: "Mini-curso (portada, arriba)",
+    "lead-magnet": "Mini-curso (portada)",
+    cierre: "Mini-curso (final de la portada)",
+    modal: "Mini-curso (ventana)",
+    footer: "Mini-curso (pie de página)",
+  };
+  const formulario = FORMULARIOS[l.origen] ?? l.origen;
+  const rotulo =
+    l.origen === "informes"
+      ? "Quiere empezar"
+      : l.origen === "lista" || l.origen === "guias"
+        ? "Nuevo lead · lista de artículos"
+        : "Nuevo lead · mini-curso";
+  const pagina = (() => {
+    if (!l.referer) return "Entró directo";
+    const NOMBRES: Record<string, string> = {
+      "/": "Portada", "/about": "Quiénes somos", "/programs": "Programas", "/resources": "Recursos",
+      "/events": "Eventos", "/register": "Registro", "/subscribe": "Crear cuenta", "/blog": "Blog",
+    };
+    try {
+      const u = new URL(l.referer);
+      if (!u.host.endsWith("emprende180.com") && !u.host.startsWith("localhost")) return `Otro sitio: ${u.host}`;
+      const ruta = u.pathname.replace(/\/$/, "") || "/";
+      const nombre = NOMBRES[ruta] ?? (ruta.startsWith("/blog/") ? `Artículo del blog (${ruta.slice(6)})` : ruta);
+      const lang = u.searchParams.get("lang");
+      const utm = u.searchParams.get("utm_source");
+      return `${nombre}${lang ? ` · en ${lang === "en" ? "inglés" : "español"}` : ""}${utm ? ` · llegó por ${utm}` : ""}`;
+    } catch { return l.referer; }
+  })();
+  const filas: [string, string, string][] = [
+    ["Formulario", `<strong>${escapar(formulario)}</strong>`, formulario],
+    ...(l.recomendadoPor ? [["Le mandó", escapar(l.recomendadoPor), l.recomendadoPor] as [string, string, string]] : []),
+    ...(l.cupon ? [["Cupón", escapar(l.cupon), l.cupon] as [string, string, string]] : []),
+    ["Desde la página", escapar(pagina), pagina],
+    ["Idioma", l.idioma === "en" ? "Inglés" : "Español", l.idioma === "en" ? "Inglés" : "Español"],
+  ];
+  const nota =
+    l.origen === "lista" || l.origen === "guias"
+      ? `Pidió recibir los artículos: no hay que llamarle. Si respondes a este correo, le escribes directo a ${l.nombre.split(/\s+/)[0] || l.nombre}.`
+      : `Si respondes a este correo, le escribes directo a ${l.nombre.split(/\s+/)[0] || l.nombre}. También aparece en Registros.`;
+  return avisoRegistro(
+    {
+      name: l.nombre,
+      email: l.email,
+      phone: l.telefono ?? "",
+      source: `form:${l.origen}`,
+      marketing: false,
+      language: l.idioma,
+      createdAt: l.fecha,
+    } as unknown as Signup,
+    { rotulo, nota, filas, asunto: l.asunto },
+  );
 }
 
 /**
