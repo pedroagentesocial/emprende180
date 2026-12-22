@@ -1976,12 +1976,12 @@ export const contacto = {
  * existe ni apuntamos a la portada de la red.
  */
 export const redesMarca = [
-  /* Las dos que existen, dadas por el cliente el 16-09-2026. Las demás siguen
-     vacías y no se pintan hasta que haya perfil. */
+  /* Facebook e Instagram, dadas por el cliente el 16-09-2026; TikTok y YouTube,
+     el 22-12-2026. LinkedIn sigue vacía hasta que haya perfil. */
   { key: "facebook", label: "Facebook", url: "https://www.facebook.com/Emprende180s" },
   { key: "instagram", label: "Instagram", url: "https://www.instagram.com/emprende180academy/" },
-  { key: "tiktok", label: "TikTok", url: "" }, // SWAP
-  { key: "youtube", label: "YouTube", url: "" }, // SWAP
+  { key: "tiktok", label: "TikTok", url: "https://www.tiktok.com/@emprende_180" },
+  { key: "youtube", label: "YouTube", url: "https://www.youtube.com/@Emprende180Academy" },
   { key: "linkedin", label: "LinkedIn", url: "" }, // SWAP
 ] as const;
 
