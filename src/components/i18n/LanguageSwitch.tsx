@@ -4,9 +4,10 @@ import { IDIOMAS, cambiarIdioma, idioma, type Idioma } from "@i18n/idioma";
 /**
  * Selector ES | EN del header.
  *
- * Es un grupo de radio, no un botón que alterna: con dos idiomas un toggle
- * funcionaría, pero un radiogroup dice cuál está activo a un lector de pantalla
- * sin depender del color, y aguanta si algún día entra un tercer idioma.
+ * Son dos enlaces de verdad (`?lang=es` / `?lang=en`) y no botones: así Google
+ * llega de una versión a la otra, y funcionan antes de que cargue React.
+ * `aria-current` dice cuál está activo a un lector de pantalla sin depender
+ * del color.
  *
  * Cambiar de idioma no recarga: `cambiarIdioma` actualiza <html lang> (el CSS
  * hace el resto), lo guarda y reescribe `?lang=` con `replaceState`, que no
@@ -55,7 +56,7 @@ export function LanguageSwitch({
 
   return (
     <div
-      role="radiogroup"
+      role="group"
       aria-label={actual === "es" ? "Idioma" : "Language"}
       className={[
         /* Sin hueco entre los dos botones: el paso de la píldora es el ancho
@@ -64,8 +65,8 @@ export function LanguageSwitch({
         oscuro ? "border-white/30 bg-white/10" : "border-line bg-surface-muted",
       ].join(" ")}
     >
-      {/* La píldora. `aria-hidden` porque el estado ya lo dice `aria-checked`
-          de cada botón: para quien escucha, esto no existe. */}
+      {/* La píldora. `aria-hidden` porque el estado ya lo dice `aria-current`
+          de cada enlace: para quien escucha, esto no existe. */}
       <span
         aria-hidden="true"
         className={[
@@ -78,12 +79,16 @@ export function LanguageSwitch({
       {IDIOMAS.map((l) => {
         const activo = l === actual;
         return (
-          <button
+          <a
             key={l}
-            type="button"
-            role="radio"
-            aria-checked={activo}
-            onClick={() => cambiarIdioma(l)}
+            href={`?lang=${l}`}
+            hrefLang={l}
+            aria-current={activo ? "true" : undefined}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+              e.preventDefault();
+              cambiarIdioma(l);
+            }}
             className={[
               /* 48×48 reales, no 44. WCAG 2.5.5 pide 44, pero dos botones
                  pegados de 44 con 2 px de separación se fallan mutuamente:
@@ -92,7 +97,7 @@ export function LanguageSwitch({
               /* `relative` para quedar por encima de la píldora, que va detrás. */
               /* 44 px, el mínimo táctil, y no 48: la barra entera bajó un
                  punto el 16-09-2026 a petición del cliente. */
-              "relative min-h-10 min-w-10 rounded-full px-2 text-[0.8125rem] font-bold transition-colors duration-200 sm:min-h-11 sm:min-w-11 sm:px-2.5",
+              "relative inline-flex items-center justify-center min-h-10 min-w-10 rounded-full px-2 text-[0.8125rem] font-bold transition-colors duration-200 sm:min-h-11 sm:min-w-11 sm:px-2.5",
               "focus-visible:outline-2 focus-visible:outline-offset-2",
               oscuro
                 ? "focus-visible:outline-focus-inverse"
@@ -113,7 +118,7 @@ export function LanguageSwitch({
                 el comando no encuentra el botón. */}
             {ETIQUETAS[l].corta}
             <span className="sr-only"> · {ETIQUETAS[l].larga[actual]}</span>
-          </button>
+          </a>
         );
       })}
     </div>

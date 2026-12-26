@@ -2,6 +2,7 @@ import { defineMiddleware } from "astro:middleware";
 import { currentStudent } from "@lib/auth";
 import { harden, isSameOrigin, changesState } from "@lib/security";
 import { esFalloDeBase, respuestaSinBase } from "@lib/downtime";
+import { enlacesEnSuIdioma } from "@lib/enlaces";
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -158,7 +159,9 @@ async function atender(
   const isStudentZone =
     pathname === STUDENT_ZONE || pathname.startsWith(`${STUDENT_ZONE}/`);
 
-  if (!isStudentZone) return harden(await next(), pathname);
+  if (!isStudentZone) {
+    return harden(await enlacesEnSuIdioma(await next(), context.request, context.url), pathname);
+  }
 
   /* ─── 2. Who is this ─────────────────────────────────────────────────── */
   const student = await currentStudent(context.cookies);
