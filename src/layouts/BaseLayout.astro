@@ -45,6 +45,15 @@ interface Props {
    * la ayuda ya está en "¿Necesitas algo?".
    */
   sinFlotantes?: boolean;
+  /** Solo en los artículos del blog: emite el schema `BlogPosting`. */
+  articulo?: {
+    titulo: string;
+    resumen: string;
+    fecha: Date;
+    idioma: Idioma;
+    etiquetas: string[];
+    portada?: string;
+  };
 }
 
 const {
@@ -53,6 +62,7 @@ const {
   noindex = false,
   miga,
   sinFlotantes = false,
+  articulo,
 } = Astro.props;
 
 /**
@@ -220,6 +230,36 @@ const schemaCourse = {
   teaches: curso.resultados.map((r) => r[lang]),
 };
 
+/* El artículo se declara en SU idioma (`inLanguage`), no en el de la interfaz:
+   el cuerpo no se traduce. El autor es la marca porque la página no muestra
+   ninguna firma; si algún día la muestra, ponerla también aquí. Sin
+   `dateModified`: no se sabe de verdad cuándo se retocó. */
+const schemaArticulo = articulo && {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "@id": `${xDefault}#articulo`,
+  headline: articulo.titulo,
+  description: articulo.resumen,
+  url: canonical,
+  mainEntityOfPage: canonical,
+  datePublished: articulo.fecha.toISOString().slice(0, 10),
+  inLanguage: LOCALES[articulo.idioma],
+  image: articulo.portada ? new URL(articulo.portada, base).href : ogImagen,
+  ...(articulo.etiquetas.length > 0 && { keywords: articulo.etiquetas }),
+  author: {
+    "@type": "Organization",
+    "@id": schemaOrganizacion["@id"],
+    name: sitio.nombre[lang],
+    url: sitio.url,
+  },
+  publisher: {
+    "@type": "Organization",
+    "@id": schemaOrganizacion["@id"],
+    name: sitio.nombre[lang],
+    logo: schemaOrganizacion.logo,
+  },
+};
+
 /* Se pasan al script de <head> para que pueda reescribir <title> y la meta
    description al cambiar de idioma sin recargar. */
 const titulos = { es: titulo.es, en: titulo.en };
@@ -328,7 +368,7 @@ const descripciones = { es: descripcion.es, en: descripcion.en };
     <link rel="apple-touch-icon" href="/identidad/apple-touch-icon.png" />
 
     <!-- Open Graph -->
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={articulo ? "article" : "website"} />
     <meta property="og:site_name" content={sitio.nombre[lang]} />
     <meta property="og:locale" content={OG_LOCALES[lang]} />
     {
@@ -368,6 +408,9 @@ const descripciones = { es: descripcion.es, en: descripcion.en };
       set:html={JSON.stringify(schemaOrganizacion)}
       is:inline
     />
+    {schemaArticulo && (
+      <script type="application/ld+json" set:html={JSON.stringify(schemaArticulo)} is:inline />
+    )}
     {migas && (
       <script type="application/ld+json" set:html={JSON.stringify(migas)} is:inline />
     )}
