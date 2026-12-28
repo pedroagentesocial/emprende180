@@ -13,7 +13,7 @@ import HeroPagina from "@components/hero/HeroPagina.astro";
 import BlogPortada from "@components/sections/06-Blog.astro";
 import Faq from "@components/sections/06-Faq.astro";
 import { copy, sitio } from "@config/curso.config";
-import { articulosPublicados, formatearFecha } from "@lib/blog";
+import { articulosPublicados, traduccionesAlIngles, versiones } from "@lib/blog";
 import { construirTxt, resolverIdiomaServidor } from "@i18n/idioma";
 
 /**
@@ -65,7 +65,10 @@ const lang = resolverIdiomaServidor(
 );
 
 /* Los tres primeros los pinta `06-Blog`; aquí van los demás. */
-const restantes = (await articulosPublicados(getCollection)).slice(3);
+const enIngles = await traduccionesAlIngles(getCollection);
+const restantes = (await articulosPublicados(getCollection))
+  .slice(3)
+  .map((a) => ({ a, v: versiones(a, enIngles.get(a.id)) }));
 
 const tituloPagina = construirTxt(
   (l) => `${recursos.paginaTituloSeo[l]} · ${sitio.nombre[l]}`,
@@ -135,7 +138,7 @@ const tituloPagina = construirTxt(
             <T v={recursos.masArticulos} />
           </h2>
           <ul class="mt-6 divide-y divide-line border-t border-line">
-            {restantes.map((a) => (
+            {restantes.map(({ a, v }) => (
               <li>
                 <a
                   href={`/blog/${a.id}`}
@@ -146,13 +149,13 @@ const tituloPagina = construirTxt(
                       datetime={a.data.fecha.toISOString().slice(0, 10)}
                       class="block text-sm font-medium text-ink-subtle"
                     >
-                      {formatearFecha(a.data.fecha, a.data.idioma)}
+                      <T v={v.fecha} />
                     </time>
                     <span class="mt-1 block text-xl font-extrabold text-pretty text-ink group-hover:text-ink-brand sm:text-2xl">
-                      {a.data.titulo}
+                      <T v={v.titulo} />
                     </span>
                     <span class="mt-2 block max-w-prose text-base font-medium text-pretty text-ink-muted sm:text-lg">
-                      {a.data.resumen}
+                      <T v={v.resumen} />
                     </span>
                   </span>
                   <Icono

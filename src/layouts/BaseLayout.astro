@@ -231,13 +231,14 @@ const schemaCourse = {
 };
 
 /* El artículo se declara en SU idioma (`inLanguage`), no en el de la interfaz:
-   el cuerpo no se traduce. El autor es la marca porque la página no muestra
+   si no tiene traducción, el cuerpo sigue en el original. Con traducción, la
+   página ya manda los datos en inglés y cada versión es su propio artículo. El autor es la marca porque la página no muestra
    ninguna firma; si algún día la muestra, ponerla también aquí. Sin
    `dateModified`: no se sabe de verdad cuándo se retocó. */
 const schemaArticulo = articulo && {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
-  "@id": `${xDefault}#articulo`,
+  "@id": `${articulo.idioma === lang ? canonical : xDefault}#articulo`,
   headline: articulo.titulo,
   description: articulo.resumen,
   url: canonical,

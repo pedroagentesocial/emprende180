@@ -9,9 +9,9 @@ import Editorial from "@components/ui/Editorial.astro";
 import {
   blogCopy,
   articulosPublicados,
-  formatearFecha,
-  minutosDeLectura,
   tituloBilingue,
+  traduccionesAlIngles,
+  versiones,
 } from "@lib/blog";
 import { construirTxt } from "@i18n/idioma";
 import { resolverIdiomaServidor } from "@i18n/idioma";
@@ -46,16 +46,36 @@ if (!articulo) {
 
 const { Content } = await render(articulo);
 
+/* La versión en inglés, si alguien la ha escrito. Ver `blogEn` en
+   `src/content.config.ts`. */
+const traduccion = (await traduccionesAlIngles(getCollection)).get(articulo.id);
+const v = versiones(articulo, traduccion);
+const ContentEn = v.traducido ? (await render(traduccion!)).Content : null;
+
 const idiomaLector = resolverIdiomaServidor(
   Astro.url,
   Astro.request.headers.get("accept-language"),
 );
-const enOtroIdioma = articulo.data.idioma !== idiomaLector;
+const enOtroIdioma = !v.traducido && articulo.data.idioma !== idiomaLector;
 
-const minutos = minutosDeLectura(articulo.body ?? "");
+/* Para el schema: en inglés se declara la traducción, no el original. */
+const datosArticulo =
+  v.traducido && idiomaLector === "en"
+    ? {
+        ...articulo.data,
+        titulo: v.titulo.en,
+        resumen: v.resumen.en,
+        etiquetas: v.etiquetas.en,
+        idioma: "en" as const,
+      }
+    : articulo.data;
 
-/* En inglés, el título traducido si el artículo lo trae: el cuerpo sigue en
-   español, pero la pestaña y el resultado de búsqueda se leen en el idioma
+const minutosTxt = construirTxt((l) =>
+  interpolar(blogCopy.minutos[v.traducido ? l : articulo.data.idioma], { n: v.minutos[l] }),
+);
+
+/* En inglés, el título traducido si el artículo lo trae: aunque el cuerpo siga
+   en español, la pestaña y el resultado de búsqueda se leen en el idioma
    de quien busca. */
 const tituloPagina = construirTxt((l) => {
   /* El corto (`seoTitulo`) si lo trae, y la marca solo si cabe en 65. */
@@ -71,7 +91,7 @@ const descripcion = construirTxt((l) =>
 );
 ---
 
-<BaseLayout titulo={tituloPagina} descripcion={descripcion} miga={tituloBilingue(articulo)} articulo={articulo.data}>
+<BaseLayout titulo={tituloPagina} descripcion={descripcion} miga={tituloBilingue(articulo)} articulo={datosArticulo}>
   <Header />
 
   <main id="contenido" class="section-y">
@@ -100,18 +120,18 @@ const descripcion = construirTxt((l) =>
             class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-subtle lg:flex-col lg:items-start lg:gap-y-2"
           >
             <time datetime={articulo.data.fecha.toISOString().slice(0, 10)}>
-              {formatearFecha(articulo.data.fecha, articulo.data.idioma)}
+              <T v={v.fecha} />
             </time>
             <span aria-hidden="true" class="lg:hidden">·</span>
             <span>
-              {interpolar(blogCopy.minutos[articulo.data.idioma], { n: minutos })}
+              <T v={minutosTxt} />
             </span>
             {
               articulo.data.etiquetas.length > 0 && (
                 <>
                   <span aria-hidden="true" class="lg:hidden">·</span>
                   <span class="font-medium text-ink-brand">
-                    {articulo.data.etiquetas.join(" · ")}
+                    <T v={construirTxt((l) => v.etiquetas[l].join(" · "))} />
                   </span>
                 </>
               )
@@ -123,16 +143,16 @@ const descripcion = construirTxt((l) =>
         <header>
           <h1
             class="max-w-read text-3xl font-extrabold text-balance text-ink sm:text-4xl"
-            lang={articulo.data.idioma}
+            lang={v.traducido ? undefined : articulo.data.idioma}
           >
-            {articulo.data.titulo}
+            {v.traducido ? <T v={v.titulo} /> : articulo.data.titulo}
           </h1>
 
           <p
             class="mt-4 max-w-read text-lg text-pretty text-ink-muted"
-            lang={articulo.data.idioma}
+            lang={v.traducido ? undefined : articulo.data.idioma}
           >
-            {articulo.data.resumen}
+            {v.traducido ? <T v={v.resumen} /> : articulo.data.resumen}
           </p>
 
           {
@@ -161,9 +181,20 @@ const descripcion = construirTxt((l) =>
 
             La medida va aquí y no en el artículo: es lo que deja que la
             portada de arriba se pase de largo. */}
-        <div class="prosa mt-10 max-w-read" lang={articulo.data.idioma}>
+        <div
+          class="prosa mt-10 max-w-read"
+          lang={articulo.data.idioma}
+          data-t={v.traducido ? "es" : undefined}
+        >
           <Content />
         </div>
+        {
+          ContentEn && (
+            <div class="prosa mt-10 max-w-read" lang="en" data-t="en">
+              <ContentEn />
+            </div>
+          )
+        }
       </article>
       </Editorial>
     </div>

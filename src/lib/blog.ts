@@ -1,3 +1,4 @@
+import type { CollectionEntry } from "astro:content";
 import type { Txt } from "@i18n/idioma";
 
 /**
@@ -10,11 +11,6 @@ import type { Txt } from "@i18n/idioma";
  * el día que una de las dos se olvide de filtrar borradores, un artículo a medio
  * escribir queda accesible por su URL aunque no salga en la lista.
  */
-
-/** Un borrador no se publica, y lo del futuro tampoco: ver `articulosPublicados`. */
-interface ArticuloMinimo {
-  data: { borrador: boolean; fecha: Date };
-}
 
 /**
  * Los artículos que de verdad se pueden leer, del más nuevo al más viejo.
@@ -29,11 +25,12 @@ interface ArticuloMinimo {
  *     la lista.
  *
  * Se le pasa `getCollection` en vez de importarlo aquí para que este archivo no
- * dependa de `astro:content` y se pueda probar como una función normal.
+ * dependa de `astro:content` y se pueda probar como una función normal. Los
+ * tipos sí se importan de allí: desaparecen al compilar.
  */
-export async function articulosPublicados<T extends ArticuloMinimo>(
-  getCollection: (nombre: "blog") => Promise<T[]>,
-): Promise<T[]> {
+export async function articulosPublicados(
+  getCollection: (nombre: "blog") => Promise<CollectionEntry<"blog">[]>,
+): Promise<CollectionEntry<"blog">[]> {
   const ahora = Date.now();
   return (await getCollection("blog"))
     .filter((a) => !a.data.borrador && a.data.fecha.getTime() <= ahora)
@@ -68,6 +65,52 @@ export const formatearFecha = (fecha: Date, idioma: "es" | "en"): string =>
     year: "numeric",
     timeZone: "UTC",
   }).format(fecha);
+
+/**
+ * Las traducciones al inglés, por el id del artículo original.
+ *
+ * Igual que `articulosPublicados`, recibe `getCollection` para no depender de
+ * `astro:content`. NO decide qué se publica: eso lo sigue decidiendo el
+ * original. Una traducción de un borrador no aparece en ningún sitio.
+ */
+export async function traduccionesAlIngles(
+  getCollection: (nombre: "blogEn") => Promise<CollectionEntry<"blogEn">[]>,
+): Promise<Map<string, CollectionEntry<"blogEn">>> {
+  return new Map((await getCollection("blogEn")).map((t) => [t.id, t]));
+}
+
+/**
+ * Lo que se enseña de un artículo en cada idioma.
+ *
+ * Con traducción, cada idioma lleva lo suyo, fecha incluida. Sin ella, los dos
+ * llevan el original: es el comportamiento de siempre, y el artículo avisa de
+ * en qué idioma está.
+ */
+export function versiones(a: CollectionEntry<"blog">, traduccion?: CollectionEntry<"blogEn">) {
+  const { titulo, tituloEn, resumen, resumenEn, fecha, idioma, etiquetas } = a.data;
+  const traducido = Boolean(traduccion && tituloEn && resumenEn && idioma === "es");
+  const minutos = minutosDeLectura(a.body ?? "");
+
+  return {
+    traducido,
+    titulo: { es: titulo, en: traducido ? tituloEn! : titulo },
+    resumen: { es: resumen, en: traducido ? resumenEn! : resumen },
+    fecha: {
+      es: formatearFecha(fecha, traducido ? "es" : idioma),
+      en: formatearFecha(fecha, traducido ? "en" : idioma),
+    },
+    etiquetas: {
+      es: etiquetas,
+      en: traducido && traduccion!.data.etiquetas.length > 0
+        ? traduccion!.data.etiquetas
+        : etiquetas,
+    },
+    minutos: {
+      es: minutos,
+      en: traducido ? minutosDeLectura(traduccion!.body ?? "") : minutos,
+    },
+  };
+}
 
 /** Minutos de lectura, redondeando hacia arriba y con un mínimo de uno. */
 export const minutosDeLectura = (texto: string): number =>

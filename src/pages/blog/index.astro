@@ -6,7 +6,7 @@ import Footer from "@components/layout/Footer.astro";
 import T from "@components/i18n/T.astro";
 import Icono from "@components/ui/Icono.astro";
 import Editorial from "@components/ui/Editorial.astro";
-import { blogCopy, articulosPublicados, formatearFecha } from "@lib/blog";
+import { blogCopy, articulosPublicados, traduccionesAlIngles, versiones } from "@lib/blog";
 import { construirTxt } from "@i18n/idioma";
 import { sitio } from "@config/curso.config";
 
@@ -33,6 +33,9 @@ const articulos = await articulosPublicados(getCollection);
 if (articulos.length === 0) {
   return new Response(null, { status: 404, statusText: "Todavía no hay artículos" });
 }
+
+const enIngles = await traduccionesAlIngles(getCollection);
+const lista = articulos.map((a) => ({ a, v: versiones(a, enIngles.get(a.id)) }));
 
 const tituloPagina = construirTxt((l) => `${blogCopy.tituloSeo[l]} · ${sitio.nombre[l]}`);
 ---
@@ -72,7 +75,7 @@ const tituloPagina = construirTxt((l) => `${blogCopy.tituloSeo[l]} · ${sitio.no
           columna y pinta una de más al final de la primera. */}
       <ul class="grid xl:grid-cols-2 xl:gap-x-16">
         {
-          articulos.map((a) => (
+          lista.map(({ a, v }) => (
             <li class="border-t border-line">
               <a
                 href={`/blog/${a.id}`}
@@ -80,24 +83,24 @@ const tituloPagina = construirTxt((l) => `${blogCopy.tituloSeo[l]} · ${sitio.no
               >
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-subtle">
                   <time datetime={a.data.fecha.toISOString().slice(0, 10)}>
-                    {formatearFecha(a.data.fecha, a.data.idioma)}
+                    <T v={v.fecha} />
                   </time>
                   {a.data.etiquetas.length > 0 && (
                     <>
                       <span aria-hidden="true">·</span>
                       <span class="font-medium text-ink-brand">
-                        {a.data.etiquetas.slice(0, 2).join(" · ")}
+                        <T v={construirTxt((l) => v.etiquetas[l].slice(0, 2).join(" · "))} />
                       </span>
                     </>
                   )}
                 </div>
 
                 <h2 class="mt-2 text-xl font-bold text-balance text-ink transition-colors group-hover:text-ink-brand sm:text-2xl">
-                  {a.data.titulo}
+                  <T v={v.titulo} />
                 </h2>
 
                 <p class="mt-2 text-base text-pretty text-ink-muted">
-                  {a.data.resumen}
+                  <T v={v.resumen} />
                 </p>
 
                 <span class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-ink-brand">

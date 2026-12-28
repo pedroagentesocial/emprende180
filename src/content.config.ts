@@ -23,6 +23,9 @@ import { glob } from "astro/loaders";
  * declara su idioma y se publica solo. El que lea en otro idioma ve el artículo
  * igualmente, con un aviso de en qué idioma está: mejor eso que no publicarlo.
  *
+ * La traducción es OPCIONAL y puede llegar después: ver `blogEn`, abajo. Cuando
+ * existe, el artículo sale en los dos idiomas y el aviso desaparece.
+ *
  * ─── QUÉ HACE QUE UN ARTÍCULO SEA PUBLICABLE ───────────────────────────────
  *
  * El esquema de abajo. Si falta un campo o una fecha está mal escrita, la
@@ -112,4 +115,20 @@ const blog = defineCollection({
   }),
 });
 
-export const collections = { blog };
+/**
+ * ─── LA TRADUCCIÓN AL INGLÉS, SI EXISTE ────────────────────────────────────
+ *
+ * Un archivo en `src/contenido/blog-en/` con EL MISMO NOMBRE que el artículo en
+ * español. Aquí solo va el cuerpo y las etiquetas: el titular y el resumen en
+ * inglés ya viven en el original (`tituloEn`, `resumenEn`), y tenerlos en dos
+ * sitios sería pedir que un día dejen de coincidir. Por eso el original los
+ * necesita: sin ellos la traducción no se usa. Ver `traduccionesAlIngles`.
+ */
+const blogEn = defineCollection({
+  loader: glob({ pattern: "**/*.md", base: "./src/contenido/blog-en" }),
+  schema: z.object({
+    etiquetas: z.array(z.string()).default([]),
+  }),
+});
+
+export const collections = { blog, blogEn };

@@ -13,7 +13,7 @@ import BotonRed from "@components/ui/BotonRed.astro";
 import Lista from "@components/sections/03-Lista.astro";
 import { copy, contacto, instructor, sitio } from "@config/curso.config";
 import { construirTxt, resolverIdiomaServidor } from "@i18n/idioma";
-import { articulosPublicados, formatearFecha, tituloBilingue } from "@lib/blog";
+import { articulosPublicados, tituloBilingue, traduccionesAlIngles, versiones } from "@lib/blog";
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -91,6 +91,7 @@ const tituloPagina = construirTxt(
    usan la portada y el listado, que es donde vive la regla de qué se
    publica. */
 const articulos = (await articulosPublicados(getCollection)).slice(0, 2);
+const enIngles = await traduccionesAlIngles(getCollection);
 
 /* ⚠️ LAS CITAS PROPUESTAS SOLO SE VEN EN LOCAL. `import.meta.env.DEV` va en
    la misma expresión y no en una variable: Vite lo sustituye por `false` al
@@ -779,7 +780,7 @@ const CAJA_ICONO =
                           datetime={a.data.fecha.toISOString().slice(0, 10)}
                           class="block text-[0.8125rem] text-ink-subtle"
                         >
-                          {formatearFecha(a.data.fecha, a.data.idioma)}
+                          <T v={versiones(a, enIngles.get(a.id)).fecha} />
                         </time>
                         <span class="mt-1.5 block text-lg font-medium text-pretty text-ink group-hover:text-ink-brand sm:text-xl">
                           <T v={tituloBilingue(a)} />

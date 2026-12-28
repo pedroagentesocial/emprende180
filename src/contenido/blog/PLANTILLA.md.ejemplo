@@ -32,6 +32,10 @@ inglés a la vez, pero traducir mil palabras antes de poder publicar es lo que
 mata un blog. Pon `idioma: es` o `idioma: en` y ya. A quien lea en el otro
 idioma se le avisa antes de empezar.
 
+¿Lo quieres también en inglés? Pon `tituloEn` y `resumenEn` arriba y guarda la
+traducción en `src/contenido/blog-en/` con el mismo nombre de archivo (mira
+cualquiera de los que ya están). El aviso desaparece solo.
+
 **Si falta un campo, el despliegue falla** y te dice qué archivo es. Es a
 propósito: mejor que no despliegue a que salga en Google un artículo sin
 descripción, con un trozo de texto cortado a la mitad.
