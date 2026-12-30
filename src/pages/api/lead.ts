@@ -21,6 +21,7 @@ import {
 import { leadMagnet, contacto, sitio } from "@config/curso.config";
 import { correoMarca } from "@lib/correo";
 import { avisoLead } from "@lib/register";
+import { esRobot, esNombreDeRelleno } from "@lib/antispam";
 import { plantillaPara } from "@lib/correoPlantillas";
 import type { Idioma } from "@i18n/idioma";
 
@@ -111,13 +112,24 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   // Honeypot relleno, o formulario enviado más rápido de lo que un humano
   // tarda en escribir. En ambos casos se responde OK a propósito: si devolvemos
   // un error, el bot reintenta con otra estrategia; si "funciona", se va.
+  /* Sin tiempo de llenado = no vino de nuestro formulario (LeadForm siempre lo
+     manda). Antes un envío sin `ts` pasaba como bueno. Ver src/lib/antispam.ts
+     para BotID y los nombres de relleno (30-12-2026). */
   const relleno = lead[TIMESTAMP_FIELD];
-  const demasiadoRapido = relleno !== undefined && relleno < MIN_MS_RELLENO;
+  const motivo = lead[HONEYPOT_FIELD]
+    ? "honeypot"
+    : relleno === undefined
+      ? "sin tiempo de llenado"
+      : relleno < MIN_MS_RELLENO
+        ? "demasiado rápido"
+        : esNombreDeRelleno(lead.nombre)
+          ? "nombre de relleno"
+          : (await esRobot(request))
+            ? "BotID"
+            : null;
 
-  if (lead[HONEYPOT_FIELD] || demasiadoRapido) {
-    console.warn(
-      `[lead] Descartado (${lead[HONEYPOT_FIELD] ? "honeypot" : "demasiado rápido"}) desde ${ip}`,
-    );
+  if (motivo) {
+    console.warn(`[lead] Descartado (${motivo}) desde ${ip}`);
     return exito(lead.idioma);
   }
 

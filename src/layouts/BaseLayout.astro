@@ -696,5 +696,11 @@ const descripciones = { es: descripcion.es, en: descripcion.en };
     <script>
       import "@lib/enlaces-cliente";
     </script>
+    {/* Reto invisible anti-robots (Vercel BotID) para los formularios de la
+        portada. El servidor lo comprueba en /api/lead: ver src/lib/antispam.ts. */}
+    <script>
+      import { initBotId } from "botid/client/core";
+      initBotId({ protect: [{ path: "/api/lead", method: "POST" }] });
+    </script>
   </body>
 </html>
